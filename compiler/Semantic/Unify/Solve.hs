@@ -7,7 +7,7 @@ import Core.Tree.Constraints (ConstraintsF (..))
 import Core.Tree.Evidence (EvidenceF)
 import qualified Core.Tree.Evidence as Evidence (EvidenceF (..))
 import Core.Tree.Forall (ForallOver (..))
-import Core.Tree.Instanciation (InstanciationF (..))
+import Core.Tree.Instanciation (InstanciationF (..), StrategyF (..))
 import Core.Tree.Type (TypeF)
 import qualified Core.Tree.Type as Type (TypeF (..))
 import qualified Core.Type.Substitute as Type.Substitute
@@ -130,6 +130,12 @@ instance SolveEvidence EvidenceF where
         Evidence.Unsolved -> unsupportedFeatureConstraintedTypeDefaulting position
 
 instance SolveEvidence InstanciationF where
+  solveEvidenceWith category position (parameters ::<> strategy) = do
+    parameters <- traverse (solveWith category position) parameters
+    strategy <- solveEvidenceWith category position strategy
+    pure $ parameters ::<> strategy
+
+instance SolveEvidence StrategyF where
   solveEvidenceWith category position = \case
     Instanciation instanciation -> do
       instanciation <- traverse (solveEvidenceWith category position) instanciation

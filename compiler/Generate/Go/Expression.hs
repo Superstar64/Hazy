@@ -4,8 +4,7 @@ import Control.Monad.ST (ST)
 import Core.Tree.Constraints (ConstraintsF (Constraints, Value))
 import qualified Core.Tree.Constraints
 import Core.Tree.Expression (Expression (..))
-import Core.Tree.Instanciation (Instanciation, InstanciationF (Instanciation))
-import qualified Core.Tree.Instanciation as Instanciation
+import Core.Tree.Instanciation (Instanciation, InstanciationF (..), StrategyF (..))
 import Core.Tree.TypeLambda (TypeLambda, TypeLambdaOver (..))
 import Data.Char (ord)
 import Data.Foldable (toList)
@@ -111,14 +110,14 @@ force object =
    in value
 
 implicit :: Context s scope -> Javascript.Expression -> Instanciation scope -> ST s Javascript.Expression
-implicit _ thunk@value Instanciation.Mono {levity} =
+implicit _ thunk@value (_ ::<> Mono {levity}) =
   pure $
     if Info.strict levity
       then
         value
       else
         force thunk
-implicit context function (Instanciation arguments) = do
+implicit context function (_ ::<> Instanciation arguments) = do
   arguments <- traverse (Evidence.generate context) (toList arguments)
   pure Javascript.Call {function, arguments}
 
@@ -159,7 +158,7 @@ data Binder
   | Group
 
 thunk :: Context s scope -> Binder -> Expression scope -> ST s Javascript.Expression
-thunk context Done Variable {variable, instanciation = Instanciation.Mono {levity}}
+thunk context Done Variable {variable, instanciation = _ ::<> Mono {levity}}
   | Term.Binding name <- context !- variable = do
       name <- symbol context name
       if Info.strict levity

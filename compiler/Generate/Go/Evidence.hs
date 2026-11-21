@@ -2,7 +2,7 @@ module Generate.Go.Evidence where
 
 import Control.Monad.ST (ST)
 import Core.Tree.Evidence (Evidence, EvidenceF (..))
-import Core.Tree.Instanciation (InstanciationF (Instanciation))
+import Core.Tree.Instanciation (InstanciationF (..), StrategyF (..))
 import qualified Core.Tree.Instanciation as Instanciation
 import Data.Foldable (toList)
 import qualified Data.Map as Map
@@ -22,79 +22,91 @@ import Semantic.Index.Type2 (Index (..))
 
 generate :: Context s scope -> Evidence scope -> ST s Javascript.Expression
 generate context = \case
-  Variable {variable = Direct Eq (Tuple number), instanciation}
-    | Instanciation arguments <- instanciation -> do
-        let Mangle.Builtin {eqTuple} = Context.builtin context
-        eqTuple <- eqTuple
-        arguments <- traverse (generate context) (toList arguments)
-        pure
-          Javascript.Call
-            { function = Javascript.Variable {name = eqTuple},
-              arguments = unpackTuple number : arguments
-            }
-    | otherwise -> error "bad tuple instance"
-  Variable {variable = Direct Ord (Tuple number), instanciation}
-    | Instanciation arguments <- instanciation -> do
-        let Mangle.Builtin {ordTuple} = Context.builtin context
-        ordTuple <- ordTuple
-        arguments <- traverse (generate context) (toList arguments)
-        pure
-          Javascript.Call
-            { function = Javascript.Variable {name = ordTuple},
-              arguments = unpackTuple number : arguments
-            }
-    | otherwise -> error "bad tuple instance"
-  Variable {variable = Direct Semigroup (Tuple number), instanciation}
-    | Instanciation arguments <- instanciation -> do
-        let Mangle.Builtin {semigroupTuple} = Context.builtin context
-        semigroupTuple <- semigroupTuple
-        arguments <- traverse (generate context) (toList arguments)
-        pure
-          Javascript.Call
-            { function = Javascript.Variable {name = semigroupTuple},
-              arguments = packTuple number : unpackTuple number : arguments
-            }
-  Variable {variable = Direct Monoid (Tuple number), instanciation}
-    | Instanciation arguments <- instanciation -> do
-        let Mangle.Builtin {monoidTuple} = Context.builtin context
-        monoidTuple <- monoidTuple
-        arguments <- traverse (generate context) (toList arguments)
-        pure
-          Javascript.Call
-            { function = Javascript.Variable {name = monoidTuple},
-              arguments = packTuple number : unpackTuple number : arguments
-            }
-  Variable {variable = Direct Bounded (Tuple number), instanciation}
-    | Instanciation arguments <- instanciation -> do
-        let Mangle.Builtin {boundedTuple} = Context.builtin context
-        boundedTuple <- boundedTuple
-        arguments <- traverse (generate context) (toList arguments)
-        pure
-          Javascript.Call
-            { function = Javascript.Variable {name = boundedTuple},
-              arguments = packTuple number : arguments
-            }
-  Variable {variable = Direct Show (Tuple number), instanciation}
-    | Instanciation arguments <- instanciation -> do
-        let Mangle.Builtin {showTuple} = Context.builtin context
-        arguments <- traverse (generate context) (toList arguments)
-        showTuple <- showTuple
-        pure
-          Javascript.Call
-            { function = Javascript.Variable {name = showTuple},
-              arguments = unpackTuple number : arguments
-            }
-  Variable {variable = Direct Read (Tuple number), instanciation}
-    | Instanciation arguments <- instanciation -> do
-        let Mangle.Builtin {readTuple} = Context.builtin context
-        arguments <- traverse (generate context) (toList arguments)
-        readTuple <- readTuple
-        pure
-          Javascript.Call
-            { function = Javascript.Variable {name = readTuple},
-              arguments = packTuple number : arguments
-            }
-  Variable {variable, instanciation} -> do
+  Variable
+    { variable = Direct Eq (Tuple number),
+      instanciation = _ ::<> Instanciation arguments
+    } -> do
+      let Mangle.Builtin {eqTuple} = Context.builtin context
+      eqTuple <- eqTuple
+      arguments <- traverse (generate context) (toList arguments)
+      pure
+        Javascript.Call
+          { function = Javascript.Variable {name = eqTuple},
+            arguments = unpackTuple number : arguments
+          }
+  Variable
+    { variable = Direct Ord (Tuple number),
+      instanciation = _ ::<> Instanciation arguments
+    } -> do
+      let Mangle.Builtin {ordTuple} = Context.builtin context
+      ordTuple <- ordTuple
+      arguments <- traverse (generate context) (toList arguments)
+      pure
+        Javascript.Call
+          { function = Javascript.Variable {name = ordTuple},
+            arguments = unpackTuple number : arguments
+          }
+  Variable
+    { variable = Direct Semigroup (Tuple number),
+      instanciation = _ ::<> Instanciation arguments
+    } -> do
+      let Mangle.Builtin {semigroupTuple} = Context.builtin context
+      semigroupTuple <- semigroupTuple
+      arguments <- traverse (generate context) (toList arguments)
+      pure
+        Javascript.Call
+          { function = Javascript.Variable {name = semigroupTuple},
+            arguments = packTuple number : unpackTuple number : arguments
+          }
+  Variable
+    { variable = Direct Monoid (Tuple number),
+      instanciation = _ ::<> Instanciation arguments
+    } -> do
+      let Mangle.Builtin {monoidTuple} = Context.builtin context
+      monoidTuple <- monoidTuple
+      arguments <- traverse (generate context) (toList arguments)
+      pure
+        Javascript.Call
+          { function = Javascript.Variable {name = monoidTuple},
+            arguments = packTuple number : unpackTuple number : arguments
+          }
+  Variable
+    { variable = Direct Bounded (Tuple number),
+      instanciation = _ ::<> Instanciation arguments
+    } -> do
+      let Mangle.Builtin {boundedTuple} = Context.builtin context
+      boundedTuple <- boundedTuple
+      arguments <- traverse (generate context) (toList arguments)
+      pure
+        Javascript.Call
+          { function = Javascript.Variable {name = boundedTuple},
+            arguments = packTuple number : arguments
+          }
+  Variable
+    { variable = Direct Show (Tuple number),
+      instanciation = _ ::<> Instanciation arguments
+    } -> do
+      let Mangle.Builtin {showTuple} = Context.builtin context
+      arguments <- traverse (generate context) (toList arguments)
+      showTuple <- showTuple
+      pure
+        Javascript.Call
+          { function = Javascript.Variable {name = showTuple},
+            arguments = unpackTuple number : arguments
+          }
+  Variable
+    { variable = Direct Read (Tuple number),
+      instanciation = _ ::<> Instanciation arguments
+    } -> do
+      let Mangle.Builtin {readTuple} = Context.builtin context
+      arguments <- traverse (generate context) (toList arguments)
+      readTuple <- readTuple
+      pure
+        Javascript.Call
+          { function = Javascript.Variable {name = readTuple},
+            arguments = packTuple number : arguments
+          }
+  Variable {variable, instanciation = _ ::<> strategy} -> do
     literal@function <- case variable of
       Evidence.Direct target (Index index)
         | Type.Binding {dataInstances} <- context !=. index,
@@ -259,7 +271,7 @@ generate context = \case
               readNonEmpty,
               readRatio
             } = Context.builtin context
-    case instanciation of
+    case strategy of
       Instanciation.Mono {levity} ->
         pure $
           if Info.strict levity

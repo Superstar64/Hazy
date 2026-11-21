@@ -115,17 +115,17 @@ map (Map map) ForallOver {parameters, constraints, result} =
     }
 
 type Instance :: Kind.Type -> Environment -> Kind.Type
-data Instance logical scope = Instance
+newtype Instance logical scope = Instance (Strict.Vector (TypeF logical scope))
   deriving (Show)
 
 instance Shift0.Functor (Instance logical) where
-  map _ Instance = Instance
+  map = Shift.mapDefault
 
 instance Shift.Functor (Instance logical) where
-  map _ Instance = Instance
+  map category (Instance parameters) = Instance (Shift.map category <$> parameters)
 
 instance Type.Substitute.Functor Instance where
-  map _ Instance = Instance
+  map category (Instance parameters) = Instance (Type.Substitute.map category <$> parameters)
 
 instance Core.Show Instance where
   showsPrec = showsPrec

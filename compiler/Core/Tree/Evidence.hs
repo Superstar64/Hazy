@@ -64,7 +64,7 @@ instance Evidence.Substitute.Functor EvidenceF where
         Strict.Just evidence <-
           Substitute.lookupEvidence (Evidence.Substitute.category category) variable ->
           case instanciation of
-            Instanciation.Mono {levity = Type.Constructor Type2.Strict} -> evidence
+            _ Instanciation.::<> Instanciation.Mono {levity = Type.Constructor Type2.Strict} -> evidence
             _ -> error "instanciation must be strict when substiting evidence"
       | otherwise ->
           Variable

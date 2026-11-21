@@ -1,22 +1,22 @@
 module Semantic.Unify.Builtin where
 
-import Core.Tree.Evidence (EvidenceF (..))
-import Core.Tree.Instanciation (InstanciationF (..), monoLazy)
-import Data.Vector.Strict (fromList)
-import qualified Semantic.Index.Evidence as Evidence (Index (..))
 import qualified Semantic.Index.Type2 as Type2
-import Semantic.Unify.Evidence (Evidence)
 
 constrain ::
   (Monad m) =>
-  m (Evidence s scope) ->
-  (Type2.Index scope -> t -> m (Evidence s scope)) ->
+  m instanciation ->
+  (instanciation) ->
+  ([evidence] -> instanciation) ->
+  (Type2.Index scope -> typex -> m evidence) ->
   Type2.Index scope ->
   Type2.Index scope ->
-  [t] ->
-  m (Evidence s scope)
-constrain fallthough constrain classx head = table classx head
+  [typex] ->
+  m instanciation
+constrain fallthough doneSingle doneCall constrain = table
   where
+    call list = pure $ doneCall list
+    single = pure doneSingle
+
     table Type2.Num Type2.Integer [] = single
     table Type2.Num Type2.Int [] = single
     table Type2.Num Type2.Ratio [integer] = do
@@ -158,6 +158,3 @@ constrain fallthough constrain classx head = table classx head
       element <- constrain Type2.Read element
       call [integral, element]
     table _ _ _ = fallthough
-
-    single = pure $ Variable (Evidence.Direct classx head) monoLazy
-    call list = pure $ Variable (Evidence.Direct classx head) $ Instanciation $ fromList list

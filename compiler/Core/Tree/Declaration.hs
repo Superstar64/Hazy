@@ -91,7 +91,7 @@ simplify = \case
                     }
                   Statements.Done
                     { done =
-                        Expression.monoVariable (shift levity) $ Semantic.Term.Pattern bound
+                        Expression.monoVariable (shift levity) (Semantic.Term.Pattern bound)
                     }
             }
       Semantic.Definition2.Shared shared -> Expression.simplify shared

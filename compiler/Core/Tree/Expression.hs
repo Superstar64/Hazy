@@ -20,7 +20,7 @@ import {-# SOURCE #-} Core.Tree.Declarations (Declarations)
 import {-# SOURCE #-} qualified Core.Tree.Declarations as Declarations
 import Core.Tree.Evidence (Evidence)
 import qualified Core.Tree.Evidence as Evidence
-import Core.Tree.Instanciation (Instanciation (..))
+import Core.Tree.Instanciation (Instanciation)
 import qualified Core.Tree.Instanciation as Instanciation
 import Core.Tree.Statements (Statements)
 import qualified Core.Tree.Statements as Statements
@@ -32,7 +32,6 @@ import Data.Foldable (toList)
 import qualified Data.Kind
 import Data.List.Reverse (List (..))
 import qualified Data.List.Reverse as Reverse
-import qualified Data.Map as Map
 import Data.Ratio (denominator, numerator)
 import qualified Data.Strict.Maybe as Strict (Maybe (..))
 import qualified Data.Vector.Strict as Strict (Vector)
@@ -46,7 +45,7 @@ import qualified Semantic.Index.Type2 as Type2
 import Semantic.Layout (Normal)
 import Semantic.Scope (Environment ((:+)))
 import qualified Semantic.Scope as Scope
-import Semantic.Shift (shift)
+import Semantic.Shift (Category (Shift), shift)
 import qualified Semantic.Shift as Shift
 import qualified Semantic.Shift0 as Shift0
 import Semantic.Stage (Check)
@@ -65,7 +64,9 @@ import qualified Semantic.Tree.Info.Selector as Semantic.Selector
 import Semantic.Tree.Info.Update (Update (..))
 import qualified Semantic.Tree.Info.Update as Semantic (UpdateInfo (..))
 import qualified Semantic.Tree.Info.Update as Semantic.Update
+import Semantic.Tree.Pattern (anonymize)
 import qualified Semantic.Tree.Pattern as Pattern
+import qualified Semantic.Tree.Pattern as Semantic (Pattern)
 import qualified Semantic.Tree.RightHandSide as Semantic (RightHandSide)
 import qualified Semantic.Tree.Statements as Semantic (Evidence, Statements, Syntax)
 import qualified Semantic.Tree.Statements as Semantic.Statements
@@ -135,7 +136,7 @@ instance Substitute.Functor Expression where
   map category = \case
     Variable {variable, instanciation}
       | Strict.Just term <- Substitute.lookupTerm category variable -> case instanciation of
-          Instanciation.Mono {levity = Type.Constructor Type2.Lazy} -> term
+          _ Instanciation.::<> Instanciation.Mono {levity = Type.Constructor Type2.Lazy} -> term
           _ -> error "instanciation must be strict when substiting term"
       | otherwise ->
           Variable
@@ -197,7 +198,7 @@ monoVariable :: Type scope -> Term.Index scope -> Expression scope
 monoVariable levity variable =
   Variable
     { variable,
-      instanciation = Instanciation.Mono {levity}
+      instanciation = Strict.Vector.empty Instanciation.::<> Instanciation.Mono {levity}
     }
 
 bindingVariable :: Type scope -> Expression (Scope.SimpleDeclaration ':+ scope)
@@ -211,9 +212,6 @@ patternVariable levity = monoVariable (shift levity) $ Term.Pattern Term.At
 
 patternVariableAt :: Type scope -> Int -> Expression (Scope.SimplePattern ':+ scope)
 patternVariableAt levity index = monoVariable (shift levity) $ Term.SimplePattern index
-
-patternVariableAt' :: Type scope -> Int -> Expression (Scope.Pattern ':+ scope)
-patternVariableAt' levity index = monoVariable (shift levity) $ Term.Pattern $ Term.Select index Term.At
 
 character_ :: Char -> Expression scope
 character_ character = Character {character}
@@ -230,6 +228,20 @@ nil =
     { constructor = Constructor.nil,
       arguments = Strict.Vector.empty
     }
+
+cons :: Expression scope -> Expression scope -> Expression scope
+cons head tail =
+  Constructor
+    { constructor = Constructor.cons,
+      arguments =
+        Strict.Vector.fromList
+          [ TypeLambda.mono Type.lazy head,
+            TypeLambda.mono Type.lazy tail
+          ]
+    }
+
+singleton :: Expression scope -> Expression scope
+singleton element = cons element nil
 
 eqChar :: Expression scope -> Expression scope -> Expression scope
 eqChar =
@@ -326,47 +338,56 @@ maxBound evidence =
       constraintCount = Class.info Eq.definition
     }
 
-purex :: Evidence scope -> Expression scope -> Expression scope
-purex evidence value =
+purex :: Evidence scope -> Type scope -> Expression scope -> Expression scope
+purex evidence pureType value =
   Method
     { method = Method.pure,
       evidence,
-      instanciation = Instanciation.monoLazy,
+      instanciation = Instanciation.monoLazyWith [pureType],
       constraintCount = Class.info Applicative.definition
     }
     `call` value
 
-run :: Evidence scope -> Expression scope -> Expression scope -> Expression scope
-run evidence ignore thenx =
+run ::
+  Evidence scope ->
+  Type scope ->
+  Type scope ->
+  Expression scope ->
+  Expression scope ->
+  Expression scope
+run evidence ignoreType thenType ignore thenx =
   Method
     { method = Method.thenx,
       evidence,
-      instanciation = Instanciation.monoLazy,
+      instanciation = Instanciation.monoLazyWith [ignoreType, thenType],
       constraintCount = Class.info Monad.definition
     }
     `call` ignore
     `call` thenx
 
-bind :: Bool -> Evidence scope -> Expression scope -> Expression scope -> Expression scope
-bind fail evidence input output =
+bind ::
+  Evidence scope ->
+  Type scope ->
+  Type scope ->
+  Expression scope ->
+  Expression scope ->
+  Expression scope
+bind evidence argumentType afterType input output =
   Method
     { method = Method.bind,
-      evidence =
-        if fail
-          then Evidence.Super {base = evidence, index = 0}
-          else evidence,
-      instanciation = Instanciation.monoLazy,
+      evidence,
+      instanciation = Instanciation.monoLazyWith [argumentType, afterType],
       constraintCount = Class.info Monad.definition
     }
     `call` input
     `call` output
 
-failx :: Evidence scope -> Expression scope
-failx evidence =
+failx :: Evidence scope -> Type scope -> Expression scope
+failx evidence abortType =
   Method
     { method = Method.fail,
       evidence,
-      instanciation = Instanciation.monoLazy,
+      instanciation = Instanciation.monoLazyWith [abortType],
       constraintCount = Class.info MonadFail.definition
     }
     `call` nil
@@ -512,78 +533,78 @@ type Proxy :: Semantic.Syntax -> Data.Kind.Type
 data Proxy syntax = Proxy
 
 class Monadic syntax where
-  action :: Semantic.Evidence syntax scope -> Expression scope -> Expression scope -> Expression scope
-  monad :: Bool -> Semantic.Evidence syntax scope -> Evidence scope
-  lift :: Proxy syntax -> Expression scope -> Expression scope
+  simplifyRun ::
+    Semantic.Evidence syntax scope ->
+    Expression scope ->
+    Expression scope ->
+    Expression scope
+  simplifyBind ::
+    Semantic.Evidence syntax scope ->
+    Bool ->
+    Expression scope ->
+    Semantic.Pattern () Check scope ->
+    Expression (Scope.Pattern ':+ scope) ->
+    Expression scope
+  simplifyPure :: Proxy syntax -> Expression scope -> Expression scope
 
 instance Monadic 'Semantic.Statements.Do where
-  action (Semantic.Statements.Monad evidence) = run evidence
-  monad _ (Semantic.Statements.Monad evidence) = evidence
-  lift _ = id
+  simplifyRun (Semantic.Statements.Monad evidence effectType afterType) =
+    run evidence effectType afterType
+  simplifyBind
+    (Semantic.Statements.Monad evidence effectType afterType)
+    fail
+    action
+    patternx
+    result =
+      let check = Statements.bind (shift patternx) lambdaVariable done
+            where
+              done = Statements.Done {done = (Shift.map (Shift.Over Shift) result)}
+          abort = Statements.Done {done = failx (shift evidence) (shift afterType)}
+          statements
+            | fail = Statements.Branch check abort
+            | otherwise = check
+          lambda = Lambda {body = Join {statements}}
+          monadEvidence
+            | fail = Evidence.Super {base = evidence, index = 0}
+            | otherwise = evidence
+       in bind monadEvidence effectType afterType action lambda
+  simplifyPure _ = id
 
 instance Monadic 'Semantic.Statements.Comprehension where
-  action Semantic.Statements.List check thenx = ifx check thenx nil
-  monad fail Semantic.Statements.List =
-    if fail
-      then
-        Evidence.Variable
-          { variable = Index.Evidence.Direct Type2.MonadFail Type2.List,
-            instanciation = Instanciation.monoLazy
-          }
-      else
-        Evidence.Variable
-          { variable = Index.Evidence.Direct Type2.Monad Type2.List,
-            instanciation = Instanciation.monoLazy
-          }
-  lift _ =
-    purex
-      Evidence.Variable
-        { variable = Index.Evidence.Direct Type2.Applicative Type2.List,
-          instanciation = Instanciation.monoLazy
-        }
+  simplifyRun Semantic.Statements.List {} check thenx = ifx check thenx nil
+  simplifyBind
+    (Semantic.Statements.List effectType afterType)
+    fail
+    action
+    patternx
+    result =
+      let evidence = Evidence.Variable {variable, instanciation}
+            where
+              variable = Index.Evidence.Direct Type2.Monad Type2.List
+              instanciation = Instanciation.monoLazy
+          check = Statements.bind (shift patternx) lambdaVariable done
+            where
+              done = Statements.Done {done = (Shift.map (Shift.Over Shift) result)}
+          abort = Statements.Done {done = nil}
+          statements
+            | fail = Statements.Branch check abort
+            | otherwise = check
+          lambda = Lambda {body = Join {statements}}
+       in bind evidence effectType afterType action lambda
+  simplifyPure _ = singleton
 
 instance (Monadic syntax) => Simplify (Semantic.Statements syntax) where
   simplify = \case
-    Semantic.Statements.Done {done} -> lift (Proxy :: Proxy syntax) (simplify done)
+    Semantic.Statements.Done {done} -> simplifyPure (Proxy :: Proxy syntax) (simplify done)
     Semantic.Statements.Let {declarations = Semantic.Declarations.Local declarations, body} ->
       Let
         { declarations = Declarations.simplify declarations,
           letBody = simplify body
         }
     Semantic.Statements.Run {evidence = Solved evidence, effect, after} ->
-      action evidence (simplify effect) (simplify after)
-    Semantic.Statements.Bind {patternx, evidence = Solved evidence, effect, thenx, fail} ->
-      bind fail monadic (simplify effect) $
-        Definition.desugar $
-          if fail
-            then Definition.Alternative {definition, alternative}
-            else Definition.Definition {definition}
-      where
-        monadic = monad fail evidence
-        definition =
-          Bound
-            { patternx = Pattern.anonymize patternx,
-              body = Function.Plain {plain = RightHandSide.Done {done = simplify thenx}}
-            }
-        alternative =
-          Definition
-            { definition =
-                Function.Bound
-                  { patternx =
-                      Pattern.Wildcard
-                        { startPosition = (),
-                          levity = Solved Type.lazy,
-                          names = Map.empty
-                        },
-                    body =
-                      Function.Plain
-                        { plain =
-                            RightHandSide.Done
-                              { done = failx (shift monadic)
-                              }
-                        }
-                  }
-            }
+      simplifyRun evidence (simplify effect) (simplify after)
+    Semantic.Statements.Bind {patternx, evidence = Solved evidence, fail, effect, thenx} ->
+      simplifyBind evidence fail (simplify effect) (anonymize patternx) (simplify thenx)
 
 simplifyConstructor ::
   Constructor.Index scope ->
@@ -639,7 +660,7 @@ simplifySelector selector Semantic.Uniform {levity} argument =
   Selector
     { selector,
       argument,
-      instanciation = Instanciation.Mono {levity}
+      instanciation = Strict.Vector.empty Instanciation.::<> Instanciation.Mono {levity}
     }
 simplifySelector (Selector.Index typeIndex _) Semantic.Disjoint {select} argument =
   Join {statements = mconcat statements}

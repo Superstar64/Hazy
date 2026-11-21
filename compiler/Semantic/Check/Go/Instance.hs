@@ -3,13 +3,16 @@ module Semantic.Check.Go.Instance (check, solve, Key (..)) where
 import Control.Monad.ST (ST)
 import qualified Core.Tree.Constraints as Core.Constraints
 import qualified Core.Tree.Forall as Core (ForallOver (..), Instance (..))
+import qualified Core.Tree.Type as Type
 import Data.Functor.Identity (Identity (..))
+import qualified Data.Vector.Strict as Strict.Vector
 import Error (cyclicalTypeChecking)
 import qualified Graph.Topological as Topological
 import Semantic.Check.Context (Context (..))
 import Semantic.Check.Go.Definition4 (Solve)
 import Semantic.Check.Go.InstanceDefinition2 (Key (..))
 import qualified Semantic.Check.Go.InstanceDefinition2 as InstanceDefinition2
+import qualified Semantic.Index.Local as Local
 import Semantic.Layout (Group)
 import Semantic.Stage (Check, Resolve)
 import Semantic.Tree.Combinators.Inferred (Inferred (Solved))
@@ -50,7 +53,11 @@ check key solve reflection information Instance {startPosition, definition} =
                       Core.ForallOver
                         { parameters = TypePattern.typex' <$> parameters,
                           constraints = Core.Constraints.simplify prerequisites,
-                          result = Core.Instance
+                          result =
+                            let variables = do
+                                  i <- [0 .. length parameters - 1]
+                                  [Type.Variable $ Local.Local i]
+                             in Core.Instance $ Strict.Vector.fromList variables
                         }
           }
     }

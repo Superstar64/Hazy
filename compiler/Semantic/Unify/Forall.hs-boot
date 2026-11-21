@@ -6,6 +6,7 @@ import Control.Monad.ST (ST)
 import Core.Tree.Forall (ForallOver)
 import Core.Tree.Type (TypeF)
 import qualified Core.Tree.TypeLambda as Simple
+import qualified Core.Type.Substitute as Type.Substitute
 import qualified Data.Kind as Kind
 import {-# SOURCE #-} Semantic.Check.Context (Context)
 import Semantic.Scope (Environment (..))
@@ -37,7 +38,12 @@ data Body typef term s scope = (:::)
 
 infix 5 :::
 
-instanciate :: Context s scope -> Position -> Forall s scope -> ST s (Type s scope, Instanciation s scope)
+instanciate ::
+  (Type.Substitute.Functor typef) =>
+  Context s scope ->
+  Position ->
+  ForallOver typef (Logical s scope) scope ->
+  ST s (typef (Logical s scope) scope, Instanciation s scope)
 generalizeBody ::
   (Generalizable typex) =>
   Position ->

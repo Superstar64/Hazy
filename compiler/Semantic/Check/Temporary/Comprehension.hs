@@ -30,12 +30,16 @@ data Comprehension s scope
       }
   | Run
       { startPosition :: !Position,
+        effectType :: !(Unify.Type s scope),
+        afterType :: !(Unify.Type s scope),
         effect :: !(Expression s scope),
         after :: !(Comprehension s scope)
       }
   | Bind
       { startPosition :: !Position,
         patternx :: !(Pattern s scope),
+        effectType :: !(Unify.Type s scope),
+        afterType :: !(Unify.Type s scope),
         effect :: !(Expression s scope),
         thenx :: !(Comprehension s (Scope.Pattern ':+ scope)),
         fail :: !Bool
@@ -64,7 +68,9 @@ check context typex = \case
     Unify.unify context startPosition (monad # kept) typex
     effect <- Expression.check context Core.bool effect
     after <- check context typex after
-    pure Run {startPosition, effect, after}
+    let effectType = Core.bool
+        afterType = kept
+    pure Run {startPosition, effectType, afterType, effect, after}
   Semantic.Bind {startPosition, patternx, effect, thenx} -> do
     let monad = Core.listing
     input <- Unify.fresh Core.typex
@@ -74,7 +80,10 @@ check context typex = \case
     patternx <- Pattern.check context Type.lazy input patternx
     effect <- Expression.check context (monad # input) effect
     thenx <- check (Pattern.augment patternx context) (Type.Substitute.shift $ monad # output) thenx
-    pure Bind {startPosition, patternx, effect, thenx, fail = not neverFail}
+    let fail = not neverFail
+        effectType = input
+        afterType = output
+    pure Bind {startPosition, patternx, effectType, afterType, effect, thenx, fail}
   Semantic.Let {startPosition, declarations, body} -> do
     context Declarations.:& declarations <- Declarations.check context declarations
     body <- check context (Type.Substitute.shift typex) body
@@ -85,25 +94,29 @@ solve = \case
   Done {startPosition, done} -> do
     done <- Expression.solve done
     pure Solved.Done {startPosition, done}
-  Run {startPosition, effect, after} -> do
+  Run {startPosition, effectType, afterType, effect, after} -> do
     effect <- Expression.solve effect
     after <- solve after
+    effectType <- Unify.solve startPosition effectType
+    afterType <- Unify.solve startPosition afterType
     pure
       Solved.Run
         { startPosition,
-          evidence = Solved Semantic.List,
+          evidence = Solved (Semantic.List effectType afterType),
           effect,
           after
         }
-  Bind {startPosition, patternx, effect, thenx, fail} -> do
+  Bind {startPosition, patternx, effectType, afterType, effect, thenx, fail} -> do
     patternx <- Pattern.solve patternx
     effect <- Expression.solve effect
     thenx <- solve thenx
+    effectType <- Unify.solve startPosition effectType
+    afterType <- Unify.solve startPosition afterType
     pure
       Solved.Bind
         { startPosition,
           patternx,
-          evidence = Solved Semantic.List,
+          evidence = Solved (Semantic.List effectType afterType),
           effect,
           thenx,
           fail

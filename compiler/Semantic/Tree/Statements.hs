@@ -1,6 +1,7 @@
 module Semantic.Tree.Statements where
 
 import qualified Core.Tree.Evidence as Simple (Evidence)
+import qualified Core.Tree.Type as Core
 import Semantic.Connect (Connect (..))
 import Semantic.FreeVariables (FreeTermVariables (..))
 import qualified Semantic.FreeVariables as FreeVariables
@@ -163,14 +164,26 @@ instance Connect (Statements syntax) where
 
 data Evidence syntax scope where
   Bool :: Evidence Guard scope
-  Monad :: !(Simple.Evidence scope) -> Evidence Do scope
-  List :: Evidence Comprehension scope
+  Monad :: !(Simple.Evidence scope) -> !(Core.Type scope) -> !(Core.Type scope) -> Evidence Do scope
+  List :: !(Core.Type scope) -> !(Core.Type scope) -> Evidence Comprehension scope
 
 instance Show (Evidence syntax scope) where
   showsPrec d = \case
     Bool -> showString "Bool"
-    Monad evidence -> showParen (d > 10) $ showString "Monad " . showsPrec 11 evidence
-    List -> showString "List"
+    Monad evidence effectType afterType ->
+      showParen (d > 10) $
+        showString "Monad "
+          . showsPrec 11 evidence
+          . showString " "
+          . showsPrec 11 effectType
+          . showString " "
+          . showsPrec 11 afterType
+    List effectType afterType ->
+      showString "List"
+        . showString " "
+        . showsPrec 11 effectType
+        . showString " "
+        . showsPrec 11 afterType
 
 instance Scope.Show (Evidence syntax) where
   showsPrec = showsPrec
@@ -181,5 +194,12 @@ instance Shift0.Functor (Evidence syntax) where
 instance Shift.Functor (Evidence syntax) where
   map category = \case
     Bool -> Bool
-    Monad evidence -> Monad (Shift.map category evidence)
-    List -> List
+    Monad evidence effectType afterType ->
+      Monad
+        (Shift.map category evidence)
+        (Shift.map category effectType)
+        (Shift.map category afterType)
+    List effectType afterType ->
+      List
+        (Shift.map category effectType)
+        (Shift.map category afterType)
