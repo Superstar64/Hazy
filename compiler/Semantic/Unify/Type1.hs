@@ -11,6 +11,7 @@ import qualified Core.Tree.Constraint as Simple (argument)
 import qualified Core.Tree.Constraint as Simple.Constraint
 import Core.Tree.Constraints (ConstraintsF (..))
 import qualified Core.Tree.Evidence as Evidence (EvidenceF (..))
+import Core.Tree.Forall (ForallOver (..))
 import Core.Tree.Instanciation (InstanciationF (Instanciation))
 import qualified Core.Tree.Instanciation as Instanciation (InstanciationF (..))
 import Core.Tree.Type (TypeF (..), (#))
@@ -110,7 +111,7 @@ constrainWith context_ position classx_ term_ arguments_ = constrainWith context
     constrainWith context@Context {typeEnvironment} (Type2.Index classx) (Constructor index) arguments
       | TypeBinding {classInstances} <- typeEnvironment Type.Table.! classx,
         Just instancex <- Map.lookup index classInstances = do
-          dependencies <- instancex
+          ForallOver {constraints = dependencies} <- instancex
           case dependencies of
             Constraints dependencies -> do
               arguments <- for dependencies $ \constraint@Simple.Constraint.Constraint {classx} ->
@@ -127,7 +128,7 @@ constrainWith context_ position classx_ term_ arguments_ = constrainWith context
     constrainWith context@Context {typeEnvironment} classx (Constructor (Type2.Index index)) arguments
       | TypeBinding {dataInstances} <- typeEnvironment Type.Table.! index,
         Just instancex <- Map.lookup classx dataInstances = do
-          dependencies <- instancex
+          ForallOver {constraints = dependencies} <- instancex
           case dependencies of
             Constraints dependencies -> do
               arguments <- for dependencies $ \constraint@Simple.Constraint.Constraint {classx} ->

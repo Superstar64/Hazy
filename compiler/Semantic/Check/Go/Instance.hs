@@ -2,6 +2,7 @@ module Semantic.Check.Go.Instance (check, solve, Key (..)) where
 
 import Control.Monad.ST (ST)
 import qualified Core.Tree.Constraints as Core.Constraints
+import qualified Core.Tree.Forall as Core (ForallOver (..), Instance (..))
 import Data.Functor.Identity (Identity (..))
 import Error (cyclicalTypeChecking)
 import qualified Graph.Topological as Topological
@@ -15,6 +16,7 @@ import Semantic.Tree.Combinators.Inferred (Inferred (Solved))
 import Semantic.Tree.Instance (Instance (..))
 import qualified Semantic.Tree.Instance as Semantic (Instance (..))
 import Semantic.Tree.InstanceDefinition2 (Annotation (..), Header (..), InstanceDefinition2 (..))
+import qualified Semantic.Tree.TypePattern as TypePattern
 import qualified Semantic.Unify as Unify
 import Prelude hiding (head)
 
@@ -40,10 +42,16 @@ check key solve reflection information Instance {startPosition, definition} =
               let Instance {definition} = reflection declarations
               case definition of
                 annotation ::: _ -> do
-                  Header {prerequisites} <- case annotation of
+                  Header {parameters, prerequisites} <- case annotation of
                     Standard header -> header
                     DerivedInstance header -> header
-                  pure $ Solved $ Core.Constraints.simplify prerequisites
+                  pure $
+                    Solved
+                      Core.ForallOver
+                        { parameters = TypePattern.typex' <$> parameters,
+                          constraints = Core.Constraints.simplify prerequisites,
+                          result = Core.Instance
+                        }
           }
     }
 

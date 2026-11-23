@@ -22,6 +22,8 @@ import qualified Semantic.Tree.TypePattern as Solved.TypePattern
 
 type Forall = ForallOver TypeF Void
 
+type InstanceHeader = ForallOver Instance Void
+
 -- todo: Having `constraints` here makes sense if `result` is a `Type` but it
 -- makes less sence for binding groups. The problem is that `constraints` stores
 -- levity and you'd normally want that on a per variable basis
@@ -111,3 +113,19 @@ map (Map map) ForallOver {parameters, constraints, result} =
       constraints,
       result = map result
     }
+
+type Instance :: Kind.Type -> Environment -> Kind.Type
+data Instance logical scope = Instance
+  deriving (Show)
+
+instance Shift0.Functor (Instance logical) where
+  map _ Instance = Instance
+
+instance Shift.Functor (Instance logical) where
+  map _ Instance = Instance
+
+instance Type.Substitute.Functor Instance where
+  map _ Instance = Instance
+
+instance Core.Show Instance where
+  showsPrec = showsPrec

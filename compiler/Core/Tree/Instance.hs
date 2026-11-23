@@ -1,8 +1,8 @@
 module Core.Tree.Instance where
 
 import qualified Core.Substitute as Substitute
-import Core.Tree.Constraints (Constraints)
 import Core.Tree.EvidenceSet (EvidenceSet)
+import Core.Tree.Forall (InstanceHeader)
 import Core.Tree.MethodConcrete (MethodConcrete)
 import qualified Core.Tree.MethodConcrete as MethodConcrete
 import Data.Functor.Identity (Identity (..))
@@ -18,7 +18,7 @@ import Semantic.Tree.InstanceDefinition2 (InstanceDefinition2 (..))
 
 data Instance scope = Instance
   { evidence :: !(EvidenceSet scope),
-    prerequisites :: !(Constraints scope),
+    prerequisites :: !(InstanceHeader scope),
     members :: !(Strict.Vector (MethodConcrete scope))
   }
   deriving (Show)
