@@ -5,8 +5,9 @@ import qualified Core.Tree.Constructor as Constructor (ConstructorF (..))
 import Core.Tree.Data (Data)
 import qualified Core.Tree.Data as Data
 import Core.Tree.Entry (entry)
-import Core.Tree.Expression (Direction (..), lambdaVariable)
+import Core.Tree.Expression (lambdaVariable)
 import qualified Core.Tree.Expression as Expression
+import qualified Core.Tree.Instanciation as Instanciation
 import qualified Core.Tree.Statements as Statements
 import qualified Core.Tree.Type as Type
 import qualified Core.Tree.TypeLambda as TypeLambda
@@ -82,15 +83,15 @@ compare context position typeIndex datax = do
                 { done =
                     Expression.compare
                       (shift $ shift $ Strict.Vector.head evidence)
-                      Expression.Newtype
-                        { constructor = shift $ shift $ shift index,
-                          argument = shift $ lambdaVariable,
-                          direction = Destruct
+                      Expression.Unwrap
+                        { newtypex = shift $ shift $ shift typeIndex,
+                          expression = shift $ lambdaVariable,
+                          instanciation = Instanciation.monoStrict
                         }
-                      Expression.Newtype
-                        { constructor = shift $ shift $ shift $ index,
-                          argument = lambdaVariable,
-                          direction = Destruct
+                      Expression.Unwrap
+                        { newtypex = shift $ shift $ shift $ typeIndex,
+                          expression = lambdaVariable,
+                          instanciation = Instanciation.monoStrict
                         }
                 }
   definitions <- sequence $ zipWith generate [0 ..] (toList constructors)

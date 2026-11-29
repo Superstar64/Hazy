@@ -8,8 +8,8 @@ import {-# SOURCE #-} Core.Tree.Statements (Statements)
 import {-# SOURCE #-} qualified Core.Tree.Type as Core
 import Data.Kind (Type)
 import qualified Data.Vector.Strict as Strict
-import qualified Semantic.Index.Constructor as Constructor
 import qualified Semantic.Index.Term as Term
+import qualified Semantic.Index.Type2 as Type2
 import Semantic.Layout (Normal)
 import Semantic.Scope (Environment (..))
 import qualified Semantic.Scope as Scope
@@ -23,8 +23,6 @@ type role Expression nominal
 
 type Expression :: Environment -> Type
 data Expression scope
-
-data Direction = Construct | Destruct
 
 instance Shift0.Functor Expression
 
@@ -43,7 +41,7 @@ patternVariable :: Core.Type scope -> Expression (Scope.Pattern ':+ scope)
 patternVariableAt :: Core.Type scope -> Int -> Expression (Scope.SimplePattern ':+ scope)
 character_ :: Char -> Expression scope
 join_ :: Statements scope -> Expression scope
-newtype_ :: Constructor.Index scope -> Expression scope -> Direction -> Expression scope
+unwrap :: Type2.Index scope -> Expression scope -> Expression scope
 eq :: Evidence scope -> Expression scope -> Expression scope -> Expression scope
 eqChar :: Expression scope -> Expression scope -> Expression scope
 integer_ :: Integer -> Evidence scope -> Expression scope

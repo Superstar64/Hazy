@@ -8,7 +8,7 @@ import Core.Tree.Data (Data)
 import qualified Core.Tree.Data as Data
 import Core.Tree.Entry (entry)
 import Core.Tree.Evidence (Evidence)
-import Core.Tree.Expression (Direction (..), Expression)
+import Core.Tree.Expression (Expression)
 import qualified Core.Tree.Expression as Expression
 import qualified Core.Tree.Instanciation as Instanciation
 import qualified Core.Tree.Statements as Statements
@@ -223,10 +223,10 @@ showsPrec context position typeIndex datax = do
                       (shift . shift <$> evidence)
                       (shift Expression.lambdaVariable)
                       $ const
-                      $ Expression.Newtype
-                        { constructor = shift $ shift $ shift constructor,
-                          argument = Expression.lambdaVariable,
-                          direction = Destruct
+                      $ Expression.Unwrap
+                        { newtypex = shift $ shift $ shift typeIndex,
+                          expression = Expression.lambdaVariable,
+                          instanciation = Instanciation.monoStrict
                         }
                 }
   definitions <- sequence $ zipWith generate [0 ..] (toList constructors)

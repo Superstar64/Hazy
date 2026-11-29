@@ -12,7 +12,6 @@ import Core.Tree.Expression (Expression, lambdaVariable)
 import qualified Core.Tree.Expression as Expression
 import qualified Core.Tree.Instanciation as Instanciation
 import qualified Core.Tree.Statements as Statements
-import qualified Core.Tree.Type as Type
 import qualified Core.Tree.TypeLambda as TypeLambda
 import Data.Foldable (toList)
 import qualified Data.Vector.Strict as Strict
@@ -125,13 +124,13 @@ fromEnum context position typeIndex datax = do
     body <- do
       fromEnum <- fromEnum' (shift typeIndex) constructors
       pure fromEnum
-    pure $ Generated $ Solved $ TypeLambda.mono Type.lazy body
+    pure $ Generated $ Solved $ TypeLambda.monoLazy body
 toEnum context position typeIndex datax = do
   Data.Definition {constructors} <- instanciateRigid context position datax
   body <- toEnum' position (shift typeIndex) constructors
   pure $ do
     body <- body
-    pure $ Generated $ Solved $ TypeLambda.mono Type.lazy $ body
+    pure $ Generated $ Solved $ TypeLambda.monoLazy $ body
 
 enumFromThen ::
   Context s (Local ':+ scope) ->
@@ -186,4 +185,4 @@ enumFromThen context position evidence typeIndex datax = do
                         `Expression.call` Expression.ifx condition max min
                   }
             }
-    pure $ Generated $ Solved $ TypeLambda.mono Type.lazy body
+    pure $ Generated $ Solved $ TypeLambda.monoLazy body
