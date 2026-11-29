@@ -2,10 +2,11 @@ module Core.Tree.Evidence (Evidence, EvidenceF (..)) where
 
 import qualified Core.Evidence.Substitute as Evidence.Substitute
 import qualified Core.Substitute as Substitute
-import {-# SOURCE #-} Core.Tree.Instanciation (InstanciationF)
+import {-# SOURCE #-} Core.Tree.Instanciation (InstanciationF, StrategyF (..))
 import {-# SOURCE #-} qualified Core.Tree.Instanciation as Instanciation
 import qualified Core.Tree.Type as Type
 import qualified Data.Strict.Maybe as Strict
+import qualified Data.Vector.Strict as Strict.Vector
 import Data.Void (Void)
 import qualified Semantic.Index.Evidence as Evidence
 import qualified Semantic.Index.Type2 as Type2
@@ -59,18 +60,21 @@ instance
 instance Evidence.Substitute.Functor EvidenceF where
   map category = \case
     Logical logical -> Logical (Evidence.Substitute.mapEvidence category logical)
-    Variable {variable, instanciation}
+    Variable {variable, instanciation = parameters Instanciation.::<> strategy}
       | Evidence.Index variable <- variable,
-        Strict.Just evidence <-
-          Substitute.lookupEvidence (Evidence.Substitute.category category) variable ->
-          case instanciation of
-            _ Instanciation.::<> Instanciation.Mono {levity = Type.Constructor Type2.Strict} -> evidence
-            _ -> error "instanciation must be strict when substiting evidence"
-      | otherwise ->
-          Variable
-            { variable = Shift.map (Evidence.Substitute.general category) variable,
-              instanciation = Evidence.Substitute.map category instanciation
-            }
+        category <- Evidence.Substitute.category category,
+        Strict.Just evidence <- Substitute.lookupEvidence category variable ->
+          if
+            | Mono {levity = Type.Constructor Type2.Strict} <- strategy,
+              Strict.Vector.null parameters ->
+                evidence
+            | otherwise ->
+                error "evidence parameters must not have variables and must be strict during substitution"
+    Variable {variable, instanciation} ->
+      Variable
+        { variable = Shift.map (Evidence.Substitute.general category) variable,
+          instanciation = Evidence.Substitute.map category instanciation
+        }
     Super {base, index} ->
       Super
         { base = Evidence.Substitute.map category base,

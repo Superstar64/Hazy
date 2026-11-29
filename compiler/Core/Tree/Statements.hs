@@ -386,7 +386,7 @@ finish constructor constructorInfo check thenx =
     Semantic.Newtype -> Substitute.map category $ Shift.map precategory thenx
       where
         precategory = Shift.FinishNewtype Shift.:. Shift.FinishPattern
-        replacement = Expression.newtype_ constructor check Expression.Destruct
+        replacement = shift $ Expression.newtype_ constructor check Expression.Destruct
         category = SubstituteLet Shift.Id replacement
     Semantic.ConstructorInfo {entries} ->
       Bind

@@ -36,11 +36,11 @@ data Category term types evidences scope1 scope2 where
     !(evidences scope') ->
     Category term types evidences (Local ':+ scope) scope'
   -- |
-  -- Replace a variable with an expression. Note that the instanciation must be
-  -- lazy for the variable being replaced.
+  -- Replace a variable with an expression. The expression with be instanicated
+  -- with whatever arguments the variable has.
   SubstituteLet ::
     !(Shift.Category scope scope') ->
-    !(term scope') ->
+    !(term (Local ':+ scope')) ->
     Category term types evidences (SimpleDeclaration ':+ scope) scope'
 
 anyTerm :: Category term types evidences scope1 scope2 -> Category Singleton types evidences scope1 scope2
@@ -74,9 +74,10 @@ general = \case
 lookupTerm ::
   Category Expression types evidences scope1 scope2 ->
   Term.Index scope1 ->
-  Strict.Maybe (Expression scope2)
+  Strict.Maybe (Expression (Local ':+ scope2))
 lookupTerm (SubstituteLet _ term) Term.SimpleDeclaration = Strict.Just $ term
-lookupTerm (Over substitute) (Term.Shift index) = shift <$> lookupTerm substitute index
+lookupTerm (Over substitute) (Term.Shift index) =
+  Shift.map (Shift.Over Shift.Shift) <$> lookupTerm substitute index
 lookupTerm _ _ = Strict.Nothing
 
 lookupLocal ::
@@ -85,7 +86,8 @@ lookupLocal ::
   Strict.Maybe (TypeF logical scope2)
 lookupLocal (SubstituteLocal _ (Types types) _) (Local.Local index) =
   Strict.Just $ types Strict.Vector.! index
-lookupLocal (Over substitute) (Local.Shift index) = shift <$> lookupLocal substitute index
+lookupLocal (Over substitute) (Local.Shift index) =
+  shift <$> lookupLocal substitute index
 lookupLocal _ _ = Strict.Nothing
 
 lookupEvidence ::
@@ -94,7 +96,8 @@ lookupEvidence ::
   Strict.Maybe (EvidenceF logicalEvidence logicalType scope2)
 lookupEvidence (SubstituteLocal _ _ (Evidences evidences)) (Evidence0.Assumed index) =
   Strict.Just $ evidences Strict.Vector.! index
-lookupEvidence (Over substitute) (Evidence0.Shift index) = shift <$> lookupEvidence substitute index
+lookupEvidence (Over substitute) (Evidence0.Shift index) =
+  Shift.shift <$> lookupEvidence substitute index
 lookupEvidence _ _ = Strict.Nothing
 
 mapInstances ::

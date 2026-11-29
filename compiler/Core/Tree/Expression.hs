@@ -20,7 +20,7 @@ import {-# SOURCE #-} Core.Tree.Declarations (Declarations)
 import {-# SOURCE #-} qualified Core.Tree.Declarations as Declarations
 import Core.Tree.Evidence (Evidence)
 import qualified Core.Tree.Evidence as Evidence
-import Core.Tree.Instanciation (Instanciation)
+import Core.Tree.Instanciation (Instanciation, StrategyF (..))
 import qualified Core.Tree.Instanciation as Instanciation
 import Core.Tree.Statements (Statements)
 import qualified Core.Tree.Statements as Statements
@@ -134,15 +134,26 @@ instance Shift.Functor Expression where
 
 instance Substitute.Functor Expression where
   map category = \case
-    Variable {variable, instanciation}
-      | Strict.Just term <- Substitute.lookupTerm category variable -> case instanciation of
-          _ Instanciation.::<> Instanciation.Mono {levity = Type.Constructor Type2.Lazy} -> term
-          _ -> error "instanciation must be strict when substiting term"
-      | otherwise ->
-          Variable
-            { variable = Shift.map (Substitute.general category) variable,
-              instanciation = Substitute.map category instanciation
-            }
+    Variable {variable, instanciation = parameters Instanciation.::<> strategy}
+      | parameters <- Substitute.map category <$> parameters,
+        strategy <- Substitute.map category strategy,
+        Strict.Just term <- Substitute.lookupTerm category variable ->
+          let instanciation = case strategy of
+                Mono {levity = Type.Constructor Type2.Strict} -> Strict.Vector.empty
+                Mono {levity = Type.Constructor Type2.Lazy} -> Strict.Vector.empty
+                Instanciation instanciation -> instanciation
+                _ -> error "instanciation not known during substition"
+              category =
+                Substitute.SubstituteLocal
+                  Shift.Id
+                  (Substitute.Types parameters)
+                  (Substitute.Evidences instanciation)
+           in Substitute.map category term
+    Variable {variable, instanciation} ->
+      Variable
+        { variable = Shift.map (Substitute.general category) variable,
+          instanciation = Substitute.map category instanciation
+        }
     Selector {selector, argument, instanciation} ->
       Selector
         { selector = Shift.map (Substitute.general category) selector,
