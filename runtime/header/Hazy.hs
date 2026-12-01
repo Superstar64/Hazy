@@ -1,5 +1,3 @@
-{-# LANGUAGE_HAZY NoStableImports, NoImplicitPrelude #-}
-
 -- |
 -- This is the module for accessing primitives defined in Javascript
 module Hazy where

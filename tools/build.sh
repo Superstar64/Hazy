@@ -30,17 +30,60 @@ cp $HAZY $DIST/bin/$(basename $HAZY)
 # Copy and Compile the runtime
 mkdir $PACKAGE/hazy-internal
 mkdir $PACKAGE/hazy-internal/header
+mkdir $PACKAGE/hazy-internal/header/Control
+mkdir $PACKAGE/hazy-internal/header/Data
 mkdir $PACKAGE/hazy-internal/header/Hazy
+mkdir $PACKAGE/hazy-internal/header/System
+mkdir $PACKAGE/hazy-internal/header/System/IO
+mkdir $PACKAGE/hazy-internal/header/Text
 
 mkdir $PACKAGE/hazy-internal/artifacts
-mkdir $PACKAGE/hazy-internal/artifacts/Hazy
 
 cp runtime/package $PACKAGE/hazy-internal/package
 
 HEADER="Hazy"
-SOURCE="Hazy/Helper Hazy/Prelude Hazy/PreludeList Hazy/PreludeText Hazy/PreludeIO\
- Hazy/PreludeChar Hazy/PreludeRatio Hazy/PreludeNumeric Hazy/PreludeMonad\
- Hazy/PreludeString"
+SOURCE="\
+ Control/Applicative\
+ Control/Monad\
+ Data/Array\
+ Data/Bits\
+ Data/Bool\
+ Data/Char\
+ Data/Complex\
+ Data/Enum\
+ Data/Eq\
+ Data/Foldable\
+ Data/Function\
+ Data/Functor\
+ Data/Int\
+ Data/Ix\
+ Data/List\
+ Data/Maybe\
+ Data/Ord\
+ Data/Ratio\
+ Data/String\
+ Data/Traversable\
+ Data/Tuple\
+ Data/Word\
+ Hazy/Helper\
+ Hazy/Prelude\
+ Hazy/PreludeChar\
+ Hazy/PreludeIO\
+ Hazy/PreludeList\
+ Hazy/PreludeMonad\
+ Hazy/PreludeNumeric\
+ Hazy/PreludeRatio\
+ Hazy/PreludeString\
+ Hazy/PreludeText\
+ Numeric\
+ Prelude\
+ System/Environment\
+ System/Exit\
+ System/IO\
+ System/IO/Error\
+ Text/Read\
+ Text/Show\
+ "
 
 for FILE in $HEADER; do
     cp runtime/header/$FILE.hs $PACKAGE/hazy-internal/header/$FILE.hs
