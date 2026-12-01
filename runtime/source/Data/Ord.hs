@@ -7,8 +7,7 @@ module Data.Ord
   )
 where
 
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
 
 newtype Down a = Down
   { getDown :: a

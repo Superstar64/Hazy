@@ -8,14 +8,17 @@ module Data.Ratio
   )
 where
 
-import Hazy.Prelude
-  ( Ratio,
-    denominator,
-    numerator,
-    placeholder,
-    (%),
-  )
-import Prelude
+import {-# BUILTIN #-} Hazy.Builtin
+import Hazy.Helper (placeholder, reduce)
+
+type Rational = Ratio Integer
+
+numerator, denominator :: (Integral a) => Ratio a -> a
+numerator (x :% _) = x
+denominator (_ :% y) = y
+
+(%) :: (Integral a) => a -> a -> Ratio a
+x % y = reduce (x * signum y) (abs y)
 
 approxRational :: (RealFrac a) => a -> a -> Rational
 approxRational = placeholder

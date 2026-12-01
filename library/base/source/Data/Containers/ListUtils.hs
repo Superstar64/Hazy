@@ -6,7 +6,7 @@ module Data.Containers.ListUtils
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 nubOrd :: (Ord a) => [a] -> [a]
 nubOrd = placeholder

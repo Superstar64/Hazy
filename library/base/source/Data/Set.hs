@@ -71,7 +71,7 @@ module Data.Set
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 data Set a
 

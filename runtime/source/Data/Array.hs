@@ -1,7 +1,23 @@
-module Data.Array (module Data.Ix, module Data.Array) where
+module Data.Array
+  ( module Data.Ix,
+    Array,
+    array,
+    listArray,
+    accumArray,
+    (!),
+    bounds,
+    indices,
+    elems,
+    assocs,
+    (//),
+    accum,
+    ixmap,
+  )
+where
 
-import Data.Ix
-import Hazy.Prelude
+import Data.Ix (Ix)
+import qualified Data.Ix
+import Hazy.Helper (placeholder)
 
 data Array i e
 

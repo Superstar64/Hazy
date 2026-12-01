@@ -5,7 +5,7 @@ module Data.Void
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 data Void
 

@@ -109,7 +109,7 @@ module Data.Text.Lazy
 where
 
 import Data.Int (Int64)
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 data Text
 

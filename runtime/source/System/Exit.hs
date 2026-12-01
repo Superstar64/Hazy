@@ -1,7 +1,6 @@
 module System.Exit where
 
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
 
 data ExitCode
   = ExitSuccess

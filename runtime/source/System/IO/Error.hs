@@ -1,10 +1,15 @@
 module System.IO.Error where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 import System.IO
-import Prelude
 
 data IOError
+
+instance Show IOError where
+  showsPrec = placeholder
+
+instance Eq IOError where
+  (==) = placeholder
 
 userError :: String -> IOError
 userError = placeholder

@@ -1,7 +1,17 @@
-module Data.Complex where
+module Data.Complex
+  ( Complex (..),
+    realPart,
+    imagPart,
+    mkPolar,
+    cis,
+    polar,
+    magnitude,
+    phase,
+    conjugate,
+  )
+where
 
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
 
 data Complex a = !a :+ !a
 

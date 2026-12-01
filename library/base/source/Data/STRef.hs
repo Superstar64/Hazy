@@ -9,7 +9,7 @@ module Data.STRef
 where
 
 import Control.Monad.ST (ST)
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 data STRef s a
 

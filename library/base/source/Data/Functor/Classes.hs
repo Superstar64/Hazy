@@ -1,6 +1,6 @@
 module Data.Functor.Classes where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 class Show1 f where
   liftShowsPrec :: (Int -> a -> ShowS) -> ([a] -> ShowS) -> Int -> f a -> ShowS

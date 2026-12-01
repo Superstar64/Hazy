@@ -1,6 +1,6 @@
 module System.Console.GetOpt where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 getOpt :: ArgOrder a -> [OptDescr a] -> [String] -> ([a], [String], [String])
 getOpt = placeholder

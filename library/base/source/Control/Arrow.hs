@@ -20,7 +20,7 @@ import Control.Category
     (<<<),
     (>>>),
   )
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 import Prelude hiding (id, (.))
 
 class (Category a) => Arrow a where

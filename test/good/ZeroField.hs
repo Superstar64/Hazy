@@ -1,7 +1,6 @@
 module ZeroField where
 
-import qualified Hazy.Prelude as Hazy
-import Prelude ()
+import qualified Prelude
 
 data Zero = Zero
 
@@ -12,7 +11,7 @@ class Num a where
   infixl 6 +, -
   infixl 7 *
   negate, abs, signum :: a -> a
-  fromInteger :: Hazy.Integer -> a
+  fromInteger :: Prelude.Integer -> a
 
 instance Num Zero where
   Zero + Zero = Zero
@@ -23,7 +22,7 @@ instance Num Zero where
   signum Zero = Zero
   fromInteger _ = Zero
 
-instance Hazy.Num Zero where
+instance Prelude.Num Zero where
   Zero + Zero = Zero
   Zero - Zero = Zero
   Zero * Zero = Zero

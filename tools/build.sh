@@ -31,7 +31,11 @@ cp $HAZY $DIST/bin/$(basename $HAZY)
 mkdir $PACKAGE/hazy-internal
 mkdir $PACKAGE/hazy-internal/header
 mkdir $PACKAGE/hazy-internal/header/Control
+mkdir $PACKAGE/hazy-internal/header/Control/Monad
 mkdir $PACKAGE/hazy-internal/header/Data
+mkdir $PACKAGE/hazy-internal/header/Data/List
+mkdir $PACKAGE/hazy-internal/header/Data/Text
+mkdir $PACKAGE/hazy-internal/header/Debug
 mkdir $PACKAGE/hazy-internal/header/Hazy
 mkdir $PACKAGE/hazy-internal/header/System
 mkdir $PACKAGE/hazy-internal/header/System/IO
@@ -44,12 +48,14 @@ cp runtime/package $PACKAGE/hazy-internal/package
 HEADER="Hazy"
 SOURCE="\
  Control/Applicative\
+ Control/Monad/ST\
  Control/Monad\
  Data/Array\
  Data/Bits\
  Data/Bool\
  Data/Char\
  Data/Complex\
+ Data/Either\
  Data/Enum\
  Data/Eq\
  Data/Foldable\
@@ -57,30 +63,29 @@ SOURCE="\
  Data/Functor\
  Data/Int\
  Data/Ix\
+ Data/Kind\
+ Data/List/NonEmpty\
  Data/List\
  Data/Maybe\
+ Data/Monoid\
  Data/Ord\
  Data/Ratio\
+ Data/Semigroup\
  Data/String\
+ Data/Text\
+ Data/Text/IO\
  Data/Traversable\
  Data/Tuple\
  Data/Word\
+ Debug/Trace\
  Hazy/Helper\
- Hazy/Prelude\
- Hazy/PreludeChar\
- Hazy/PreludeIO\
- Hazy/PreludeList\
- Hazy/PreludeMonad\
- Hazy/PreludeNumeric\
- Hazy/PreludeRatio\
- Hazy/PreludeString\
- Hazy/PreludeText\
+ Hazy/IO\
  Numeric\
  Prelude\
  System/Environment\
  System/Exit\
- System/IO\
  System/IO/Error\
+ System/IO\
  Text/Read\
  Text/Show\
  "

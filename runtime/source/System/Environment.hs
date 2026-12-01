@@ -13,8 +13,7 @@ module System.Environment
   )
 where
 
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
 
 getArgs :: IO [String]
 getArgs = placeholder

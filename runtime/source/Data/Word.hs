@@ -1,7 +1,7 @@
 module Data.Word (Word, module Data.Word) where
 
-import Hazy.Prelude (placeholder)
-import Prelude
+import {-# BUILTIN #-} Hazy.Builtin
+import Hazy.Helper (placeholder)
 
 data Word8
 

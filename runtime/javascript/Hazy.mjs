@@ -130,7 +130,7 @@ export function abort() {
   throw new Error("bottom");
 }
 
-export const errorText = (message) => {
+export const error = (message) => {
   throw new Error(force(message));
 };
 
@@ -171,12 +171,12 @@ function stream(points) {
 
 export const unpack = (thunk) => stream(force(thunk)[Symbol.iterator]());
 
-export const putStrLnText = (thunk) => () => {
+export const putStrLn = (thunk) => () => {
   console.log(force(thunk));
   return { a: 0, b: { a: 0 } };
 };
 
-export const traceText = (text) => (thunk) => {
+export const trace = (text) => (thunk) => {
   console.log(force(text));
   return force(thunk);
 };

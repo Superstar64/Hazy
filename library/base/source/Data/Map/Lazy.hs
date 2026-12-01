@@ -131,7 +131,7 @@ where
 
 import Data.Semigroup (Arg)
 import Data.Set (Set)
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 data Map k a
 

@@ -1,6 +1,6 @@
 module Main where
 
-import Hazy.Prelude (trace)
+import Debug.Trace (trace)
 
 byname :: () => Int
 byname = trace "call by name" (1 + 2)

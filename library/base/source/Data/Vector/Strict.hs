@@ -1,7 +1,7 @@
 module Data.Vector.Strict where
 
 import qualified Data.Vector as Lazy
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 data Vector a
 

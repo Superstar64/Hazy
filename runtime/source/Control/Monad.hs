@@ -39,19 +39,18 @@ module Control.Monad
 where
 
 import Control.Applicative (Alternative)
-import Data.Foldable (msum)
-import Hazy.Prelude (ap, join, liftM, placeholder)
-import Prelude
+import Data.Foldable (forM_, msum)
+import Data.Traversable (forM)
+import Hazy.Helper (placeholder)
 
 class (Alternative m, Monad m) => MonadPlus m where
   mzero :: m a
   mplus :: m a -> m a -> m a
 
-forM :: (Traversable t, Monad m) => t a -> (a -> m b) -> m (t b)
-forM = placeholder
+infixr 1 =<<
 
-forM_ :: (Foldable t, Monad m) => t a -> (a -> m b) -> m ()
-forM_ = placeholder
+(=<<) :: (Monad m) => (a -> m b) -> m a -> m b
+f =<< x = x >>= f
 
 infixr 1 >=>
 
@@ -68,6 +67,11 @@ forever = placeholder
 
 void :: (Functor f) => f a -> f ()
 void = placeholder
+
+join :: (Monad m) => m (m a) -> m a
+join m = do
+  m <- m
+  m
 
 mfilter :: (MonadPlus m) => (a -> Bool) -> m a -> m a
 mfilter = placeholder
@@ -105,6 +109,11 @@ when = placeholder
 unless :: (Applicative f) => Bool -> f () -> f ()
 unless = placeholder
 
+liftM :: (Monad m) => (a -> b) -> m a -> m b
+liftM f a = do
+  a' <- a
+  return (f a')
+
 liftM2 :: (Monad m) => (a1 -> a2 -> r) -> m a1 -> m a2 -> m r
 liftM2 = placeholder
 
@@ -116,6 +125,12 @@ liftM4 = placeholder
 
 liftM5 :: (Monad m) => (a1 -> a2 -> a3 -> a4 -> a5 -> r) -> m a1 -> m a2 -> m a3 -> m a4 -> m a5 -> m r
 liftM5 = placeholder
+
+ap :: (Monad m) => m (a -> b) -> m a -> m b
+ap f a = do
+  f' <- f
+  a' <- a
+  return (f' a')
 
 infixl 4 <$!>
 

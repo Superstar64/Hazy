@@ -1,7 +1,24 @@
-module Data.Bits where
+module Data.Bits
+  ( Bits (..),
+    FiniteBits (..),
+    bitDefault,
+    testBitDefault,
+    popCountDefault,
+    toIntegralSized,
+    oneBits,
+    (.^.),
+    (.>>.),
+    (.<<.),
+    (!>>.),
+    (!<<.),
+    And (..),
+    Ior (..),
+    Xor (..),
+    Iff (..),
+  )
+where
 
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
 
 infixl 7 .&.
 

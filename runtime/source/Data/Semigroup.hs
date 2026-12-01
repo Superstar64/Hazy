@@ -23,7 +23,8 @@ module Data.Semigroup
   )
 where
 
-import Hazy.Prelude (Semigroup (..), placeholder)
+import {-# BUILTIN #-} Hazy.Builtin
+import Hazy.Helper (placeholder)
 
 stimesMonoid :: (Integral b, Monoid a) => b -> a -> a
 stimesMonoid = placeholder

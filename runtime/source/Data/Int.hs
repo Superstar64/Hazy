@@ -7,8 +7,6 @@ module Data.Int
   )
 where
 
-import Prelude
-
 data Int8
 
 data Int16

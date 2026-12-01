@@ -202,7 +202,7 @@ module Data.Vector
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 data Vector a
 

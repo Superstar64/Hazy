@@ -7,13 +7,17 @@ module Data.Functor
   )
 where
 
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
 
 infixl 4 $>
 
 ($>) :: (Functor f) => f a -> b -> f b
 ($>) = placeholder
+
+infixl 4 <$>
+
+(<$>) :: (Functor f) => (a -> b) -> f a -> f b
+(<$>) = fmap
 
 infixl 1 <&>
 

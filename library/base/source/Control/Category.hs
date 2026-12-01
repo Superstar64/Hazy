@@ -5,7 +5,7 @@ module Control.Category
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 import Prelude hiding (id, (.))
 
 class Category cat where

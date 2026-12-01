@@ -23,7 +23,7 @@ import Data.Semigroup
     Semigroup ((<>)),
     Sum (getSum),
   )
-import Hazy.Prelude (Monoid (..), placeholder)
+import Hazy.Helper (placeholder)
 
 newtype First a = First
   { getFirst :: Maybe a

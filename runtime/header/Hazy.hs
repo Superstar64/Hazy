@@ -2,14 +2,15 @@
 -- This is the module for accessing primitives defined in Javascript
 module Hazy where
 
-import {-# BUILTIN #-} Hazy.Builtin
-import Hazy.Prelude (GeneralCategory, IO, String, Text)
+import Control.Monad.ST (ST)
+import Data.Char (GeneralCategory)
+import Data.Text (Text)
 
-errorText :: !(Text -> a)
+error :: !(Text -> a)
 pack :: !(String -> Text)
 unpack :: !(Text -> String)
-putStrLnText :: !(Text -> IO ())
-traceText :: !(Text -> a -> a)
+putStrLn :: !(Text -> IO ())
+trace :: !(Text -> a -> a)
 generalCategory :: !(Char -> GeneralCategory)
 primIntToChar :: !(Int -> Char)
 primCharToInt :: !(Char -> Int)

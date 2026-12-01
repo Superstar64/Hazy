@@ -1,7 +1,7 @@
 module Control.Monad.ST.Unsafe where
 
 import Control.Monad.ST (ST)
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 unsafeInterleaveST :: ST s a -> ST s a
 unsafeInterleaveST = placeholder

@@ -65,7 +65,8 @@ module Data.List.NonEmpty
 where
 
 import Control.Applicative (Alternative (..))
-import Hazy.Prelude (NonEmpty (..), placeholder)
+import {-# BUILTIN #-} Hazy.Builtin
+import Hazy.Helper (placeholder)
 
 map :: (a -> b) -> NonEmpty a -> NonEmpty b
 map = placeholder

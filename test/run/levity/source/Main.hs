@@ -1,8 +1,7 @@
 {-# LANGUAGE_HAZY NoStableImports #-}
 module Main where
 
-import Hazy.Prelude
-import Prelude ()
+import Data.Kind
 
 type List :: Levity -> Type -> Type
 data List s a

@@ -9,8 +9,21 @@ module Text.Show
   )
 where
 
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
+
+type ShowS = String -> String
+
+shows :: (Show a) => a -> ShowS
+shows = showsPrec 0
+
+showChar :: Char -> ShowS
+showChar = (:)
+
+showString :: String -> ShowS
+showString = (++)
+
+showParen :: Bool -> ShowS -> ShowS
+showParen b p = if b then showChar '(' . p . showChar ')' else p
 
 showListWith :: (a -> ShowS) -> [a] -> ShowS
 showListWith = placeholder

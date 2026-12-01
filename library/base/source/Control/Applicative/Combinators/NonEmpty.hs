@@ -9,7 +9,7 @@ where
 
 import Control.Applicative (Alternative)
 import Data.List.NonEmpty (NonEmpty)
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 some :: (Alternative m) => m a -> m (NonEmpty a)
 some = placeholder

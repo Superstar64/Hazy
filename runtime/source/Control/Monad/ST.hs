@@ -7,7 +7,8 @@ module Control.Monad.ST
   )
 where
 
-import Hazy.Prelude (ST, placeholder, runST)
+import {-# BUILTIN #-} Hazy.Builtin
+import Hazy.Helper (placeholder)
 
 fixST :: (a -> ST s a) -> ST s a
 fixST = placeholder

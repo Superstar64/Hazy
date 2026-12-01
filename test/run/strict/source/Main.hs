@@ -1,6 +1,6 @@
 module Main where
 
-import Hazy.Prelude (trace)
+import Debug.Trace (trace)
 
 data Strict = Strict {select :: !String}
 

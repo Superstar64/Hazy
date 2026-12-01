@@ -1,6 +1,6 @@
 module Control.Exception where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 -- Keep this absolutely minimal until I figure out how to deal with exceptions
 

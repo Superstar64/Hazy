@@ -97,11 +97,12 @@ where
 
 import Data.Text (pack)
 import qualified Data.Text.IO as Text
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
 
 fixIO :: (a -> IO a) -> IO a
 fixIO = placeholder
+
+type FilePath = String
 
 data Handle
 
@@ -129,8 +130,17 @@ data IOMode
 hClose :: Handle -> IO ()
 hClose = placeholder
 
+readFile :: FilePath -> IO String
+readFile = placeholder
+
 readFile' :: FilePath -> IO String
 readFile' = placeholder
+
+writeFile :: FilePath -> String -> IO ()
+writeFile = placeholder
+
+appendFile :: FilePath -> String -> IO ()
+appendFile = placeholder
 
 hFileSize :: Handle -> IO Integer
 hFileSize = placeholder
@@ -237,8 +247,51 @@ hPutStrLn = placeholder
 hPrint :: (Show a) => Handle -> a -> IO ()
 hPrint = placeholder
 
+-- The haskell's report definition has missing variables
+interact :: (String -> String) -> IO ()
+interact f = placeholder
+
+putChar :: Char -> IO ()
+putChar = placeholder
+
+putStr :: String -> IO ()
+putStr s = mapM_ putChar s
+
+putStrLn :: String -> IO ()
+putStrLn = Text.putStrLn . pack
+
+print :: (Show a) => a -> IO ()
+print x = putStrLn (show x)
+
+getChar :: IO Char
+getChar = placeholder
+
+getLine :: IO String
+getLine = do
+  c <- getChar
+  if c == '\n'
+    then return ""
+    else do
+      s <- getLine
+      return (c : s)
+
+getContents :: IO String
+getContents = placeholder
+
 getContents' :: IO String
 getContents' = placeholder
+
+readIO :: (Read a) => String -> IO a
+readIO s = case [x | (x, t) <- reads s, ("", "") <- lex t] of
+  [x] -> return x
+  [] -> ioError (userError "Prelude.readIO: no parse")
+  _ -> ioError (userError "Prelude.readIO: ambiguous parse")
+
+readLn :: (Read a) => IO a
+readLn = do
+  l <- getLine
+  r <- readIO l
+  return r
 
 withBinaryFile :: FilePath -> IOMode -> (Handle -> IO r) -> IO r
 withBinaryFile = placeholder

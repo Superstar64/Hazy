@@ -60,7 +60,7 @@ module System.Directory
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 createDirectory :: FilePath -> IO ()
 createDirectory = placeholder

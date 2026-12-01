@@ -16,8 +16,7 @@ module Control.Applicative
 where
 
 import Data.Foldable (asum)
-import Hazy.Prelude (placeholder)
-import Prelude
+import Hazy.Helper (placeholder)
 
 class (Applicative f) => Alternative f where
   empty :: f a

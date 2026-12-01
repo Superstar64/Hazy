@@ -1,13 +1,20 @@
 -- |
--- This module contains helpers that the runtime call into. This is mainly
+-- This module contains helpers that the runtime calls into. This is mainly
 -- for type class defaults and instances that are necessarily part of the
 -- runtime by transative closure.
 --
 -- The definitions here are largely taken from the Haskell2010 report.
 module Hazy.Helper where
 
-import Hazy
-import Hazy.Prelude
+import Control.Monad
+import Data.Char
+import Data.Ratio
+import Hazy hiding (error)
+import {-# BUILTIN #-} Hazy.Builtin
+import Numeric
+
+placeholder :: a
+placeholder = error "Prelude.placeholder"
 
 minilex :: ReadS Char
 minilex (c : s) = case c of
@@ -34,11 +41,27 @@ enumEqual l r = fromEnum l == fromEnum r
 enumCompare :: (Enum a) => a -> a -> Ordering
 enumCompare l r = compare (fromEnum l) (fromEnum r)
 
-reduce :: (Integral a) => a -> a -> HelperRatio a
+reduce :: (Integral a) => a -> a -> Ratio a
 reduce _ 0 = error "Data.Ratio.% : zero denominator"
-reduce x y = Ratio $ (x `quot` d) :% (y `quot` d)
+reduce x y = (x `quot` d) :% (y `quot` d)
   where
     d = gcd x y
+
+numericEnumFrom :: (Fractional a) => a -> [a]
+numericEnumFromThen :: (Fractional a) => a -> a -> [a]
+numericEnumFromTo :: (Fractional a, Ord a) => a -> a -> [a]
+numericEnumFromThenTo :: (Fractional a, Ord a) => a -> a -> a -> [a]
+numericEnumFrom = iterate (+ 1)
+
+numericEnumFromThen n m = iterate (+ (m - n)) n
+
+numericEnumFromTo n m = takeWhile (<= m + 1 / 2) (numericEnumFrom n)
+
+numericEnumFromThenTo n n' m = takeWhile p (numericEnumFromThen n n')
+  where
+    p
+      | n' >= n = (<= m + (n' - n) / 2)
+      | otherwise = (>= m + (n' - n) / 2)
 
 defaultNotEqual :: (Eq a) => a -> a -> Bool
 defaultNotEqual x y = not (x == y)
@@ -483,8 +506,8 @@ instance (Integral a) => Ord (HelperRatio a) where
   Ratio (x :% y) < Ratio (x' :% y') = x * y' < x' * y
 
 instance (Integral a) => Num (HelperRatio a) where
-  Ratio (x :% y) + Ratio (x' :% y') = reduce (x * y' + x' * y) (y * y')
-  Ratio (x :% y) * Ratio (x' :% y') = reduce (x * x') (y * y')
+  Ratio (x :% y) + Ratio (x' :% y') = Ratio (reduce (x * y' + x' * y) (y * y'))
+  Ratio (x :% y) * Ratio (x' :% y') = Ratio (reduce (x * x') (y * y'))
   negate (Ratio (x :% y)) = Ratio ((negate x) :% y)
   abs (Ratio (x :% y)) = Ratio (abs x :% y)
   signum (Ratio (x :% y)) = Ratio (signum x :% 1)

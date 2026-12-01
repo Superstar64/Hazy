@@ -15,7 +15,8 @@ module Data.Text.IO
 where
 
 import Data.Text (Text)
-import Hazy.Prelude (placeholder, putStrLnText)
+import Hazy (putStrLn)
+import Hazy.Helper (placeholder)
 import System.IO (Handle)
 import Prelude (FilePath, IO, error)
 
@@ -51,6 +52,3 @@ getLine = placeholder
 
 putStr :: Text -> IO ()
 putStr = placeholder
-
-putStrLn :: Text -> IO ()
-putStrLn = putStrLnText

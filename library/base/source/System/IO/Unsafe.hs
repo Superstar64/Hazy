@@ -6,7 +6,7 @@ module System.IO.Unsafe
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 import System.IO (IO)
 import Prelude (error)
 

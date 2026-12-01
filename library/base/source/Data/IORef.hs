@@ -8,7 +8,7 @@ module Data.IORef
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 import System.IO (IO)
 import Prelude (error)
 

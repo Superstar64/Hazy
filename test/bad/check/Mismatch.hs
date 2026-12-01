@@ -2,7 +2,7 @@
 
 module BadExample2 where
 
-import Hazy.Prelude (Bool (False, True))
+import Prelude (Bool (False, True))
 
 data Data a b = Data a (a -> b)
 

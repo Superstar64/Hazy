@@ -55,7 +55,7 @@ module System.FilePath
   )
 where
 
-import Hazy.Prelude (placeholder)
+import Hazy.Helper (placeholder)
 
 pathSeparator :: Char
 pathSeparator = placeholder

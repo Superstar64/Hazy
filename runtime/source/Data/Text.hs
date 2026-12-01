@@ -103,10 +103,30 @@ module Data.Text
   )
 where
 
-import Hazy.Prelude (Text, pack, placeholder)
+import Hazy (pack, unpack)
+import Hazy.Helper (placeholder)
 
-unpack :: Text -> String
-unpack = placeholder
+data Text
+
+instance Eq Text where
+  a == b = unpack a == unpack b
+
+instance Ord Text where
+  compare a b = compare (unpack a) (unpack b)
+
+instance Semigroup Text where
+  a <> b = pack $ unpack a ++ unpack b
+
+instance Monoid Text where
+  mempty = pack ""
+
+instance Read Text where
+  readsPrec d string = do
+    (literal, string) <- readsPrec d string
+    [(pack literal, string)]
+
+instance Show Text where
+  showsPrec d = showsPrec d . unpack
 
 singleton :: Char -> Text
 singleton = placeholder
