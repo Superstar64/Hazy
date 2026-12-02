@@ -52,7 +52,7 @@ for run_dir in test/run/*/; do
     run=$(basename "$run_dir")
     mkdir -p ".test/$run"
     echo "Running $run"
-    $HAZY -q "test/run/$run/source" -o ".test/$run"
+    $HAZY -q "test/run/$run/Main.hs" -o ".test/$run"
     node ".test/$run/index.mjs" > ".test/$run/result"
     diff "test/run/$run/result" ".test/$run/result"
 done
