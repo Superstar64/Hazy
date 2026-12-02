@@ -32,7 +32,6 @@ Data/Word.hs
 Debug/Trace.hs
 Hazy.hs
 Hazy/Helper.hs
-Hazy/IO.hs
 Numeric.hs
 Prelude.hs
 System/Environment.hs

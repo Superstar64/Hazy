@@ -373,10 +373,10 @@ import Hazy.Helper
     numericEnumFromTo,
     placeholder,
   )
-import Hazy.IO (IO)
 import Numeric (readFloat, readSigned, showFloat)
 import System.IO
   ( FilePath,
+    IO,
     appendFile,
     getChar,
     getContents,

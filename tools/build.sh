@@ -79,7 +79,6 @@ SOURCE="\
  Data/Word\
  Debug/Trace\
  Hazy/Helper\
- Hazy/IO\
  Numeric\
  Prelude\
  System/Environment\
