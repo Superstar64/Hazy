@@ -15,41 +15,88 @@ module Data.Array
   )
 where
 
-import Data.Ix (Ix)
+import Data.Ix (Ix (inRange, index, range, rangeSize))
 import qualified Data.Ix
 import Hazy.Helper (placeholder)
 
-data Array i e
+-- todo: This uses the direct specification from the report which implements
+-- arrays slowly with functions.
+
+data Array i e = MkArray (i, i) (i -> e)
+
+instance (Ix a, Eq b) => Eq (Array a b) where
+  a == a' = assocs a == assocs a'
+
+instance (Ix a, Ord b) => Ord (Array a b) where
+  a <= a' = assocs a <= assocs a'
+
+instance (Ix a, Show a, Show b) => Show (Array a b) where
+  showsPrec p a =
+    showParen
+      (p > 10)
+      ( showString "array "
+          . showsPrec 11 (bounds a)
+          . showChar ' '
+          . showsPrec 11 (assocs a)
+      )
+
+instance (Ix a, Read a, Read b) => Read (Array a b) where
+  readsPrec p =
+    readParen
+      (p > 10)
+      ( \r ->
+          [ (array b as, u)
+          | ("array", s) <- lex r,
+            (b, t) <- readsPrec 11 s,
+            (as, u) <- readsPrec 11 t
+          ]
+      )
 
 array :: (Ix i) => (i, i) -> [(i, e)] -> Array i e
-array = placeholder
+array b ivs
+  | any (not . inRange b . fst) ivs =
+      error "Data.Array.array: out-of-range array association"
+  | otherwise =
+      MkArray b arr
+  where
+    arr j = case [v | (i, v) <- ivs, i == j] of
+      [v] -> v
+      [] -> error "Data.Array.!: undefined array element"
+      _ -> error "Data.Array.!: multiply defined array element"
 
 listArray :: (Ix i) => (i, i) -> [e] -> Array i e
-listArray = placeholder
+listArray b vs = array b (zipWith (\a b -> (a, b)) (range b) vs)
 
 accumArray :: (Ix i) => (e -> a -> e) -> e -> (i, i) -> [(i, a)] -> Array i e
-accumArray = placeholder
+accumArray f z b = accum f (array b [(i, z) | i <- range b])
 
 (!) :: (Ix i) => Array i e -> i -> e
-(!) = placeholder
+(!) (MkArray _ f) = f
 
 bounds :: Array i e -> (i, i)
-bounds = placeholder
+bounds (MkArray b _) = b
 
 indices :: (Ix i) => Array i e -> [i]
-indices = placeholder
+indices = range . bounds
 
-elems :: Array i e -> [e]
-elems = placeholder
+elems :: (Ix i) => Array i e -> [e]
+elems a = [a ! i | i <- indices a]
 
 assocs :: (Ix i) => Array i e -> [(i, e)]
-assocs = placeholder
+assocs a = [(i, a ! i) | i <- indices a]
 
 (//) :: (Ix i) => Array i e -> [(i, e)] -> Array i e
-(//) = placeholder
+a // new_ivs = array (bounds a) (old_ivs ++ new_ivs)
+  where
+    old_ivs =
+      [ (i, a ! i)
+      | i <- indices a,
+        i `notElem` new_is
+      ]
+    new_is = [i | (i, _) <- new_ivs]
 
 accum :: (Ix i) => (e -> a -> e) -> Array i e -> [(i, a)] -> Array i e
-accum = placeholder
+accum f = foldl (\a (i, v) -> a // [(i, f (a ! i) v)])
 
 ixmap :: (Ix i, Ix j) => (i, i) -> (i -> j) -> Array j e -> Array i e
-ixmap = placeholder
+ixmap b f a = array b [(i, a ! f i) | i <- range b]
