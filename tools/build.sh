@@ -42,10 +42,13 @@ mkdir $PACKAGE/hazy-internal/header/System/IO
 mkdir $PACKAGE/hazy-internal/header/Text
 
 mkdir $PACKAGE/hazy-internal/artifacts
+mkdir $PACKAGE/hazy-internal/artifacts/Hazy
 
 cp runtime/package $PACKAGE/hazy-internal/package
 
-HEADER="Hazy"
+HEADER="Hazy \
+ Hazy/IO\
+ "
 SOURCE="\
  Control/Applicative\
  Control/Monad/ST\

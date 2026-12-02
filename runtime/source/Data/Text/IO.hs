@@ -14,11 +14,12 @@ module Data.Text.IO
   )
 where
 
-import Data.Text (Text)
+import Data.Text (Text, pack)
 import Hazy (putStrLn)
 import Hazy.Helper (placeholder)
-import System.IO (Handle)
-import Prelude (FilePath, IO, error)
+import qualified Hazy.IO as Hazy
+import System.IO (Handle, stdin, stdout)
+import Prelude (FilePath, IO, error, (<>))
 
 readFile :: FilePath -> IO Text
 readFile = placeholder
@@ -33,10 +34,10 @@ hGetContents :: Handle -> IO Text
 hGetContents = placeholder
 
 hGetLine :: Handle -> IO Text
-hGetLine = placeholder
+hGetLine = Hazy.hGetLineUTF8
 
 hPutStr :: Handle -> Text -> IO ()
-hPutStr = placeholder
+hPutStr = Hazy.hPutStrUTF8
 
 hPutStrLn :: Handle -> Text -> IO ()
 hPutStrLn = placeholder
@@ -48,7 +49,10 @@ getContents :: IO Text
 getContents = placeholder
 
 getLine :: IO Text
-getLine = placeholder
+getLine = hGetLine stdin
 
 putStr :: Text -> IO ()
-putStr = placeholder
+putStr = hPutStr stdout
+
+putStrLn :: Text -> IO ()
+putStrLn text = putStr (text <> pack "\n")

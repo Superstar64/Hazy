@@ -1,1 +1,2 @@
 result eol=lf
+test/file/input eol=lf

@@ -1,6 +1,6 @@
 import * as helper from "./Hazy/Helper.mjs";
 
-function force(thunk) {
+export function force(thunk) {
   return thunk.a ? thunk.b() : thunk.b;
 }
 
@@ -170,11 +170,6 @@ function stream(points) {
 }
 
 export const unpack = (thunk) => stream(force(thunk)[Symbol.iterator]());
-
-export const putStrLn = (thunk) => () => {
-  console.log(force(thunk));
-  return { a: 0, b: { a: 0 } };
-};
 
 export const trace = (text) => (thunk) => {
   console.log(force(text));

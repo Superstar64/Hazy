@@ -56,3 +56,11 @@ for run_dir in test/run/*/; do
     node ".test/$run/index.mjs" > ".test/$run/result"
     diff "test/run/$run/result" ".test/$run/result"
 done
+
+echo "Running file"
+$HAZY -q "test/file/Main.hs" -o ".test/file/run"
+cp test/file/input .test/file/input
+cd .test/file
+node ../../.test/file/run/index.mjs
+cd ../../
+diff test/file/result .test/file/output

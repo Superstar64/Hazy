@@ -97,9 +97,11 @@ where
 
 import Control.Monad (ap, liftM)
 import Control.Monad.ST (RealWorld, ST)
-import Data.Text (pack)
+import Data.Text (pack, unpack)
 import qualified Data.Text.IO as Text
 import Hazy.Helper (placeholder)
+import Hazy.IO (hClose, stderr, stdin, stdout)
+import qualified Hazy.IO as Hazy
 
 newtype IO a = IO {runIO :: ST RealWorld a}
 
@@ -129,20 +131,14 @@ type FilePath = String
 
 data Handle
 
-stdin :: Handle
-stdin = placeholder
-
-stdout :: Handle
-stdout = placeholder
-
-stderr :: Handle
-stderr = placeholder
+instance Show Handle where
+  show handle = unpack (Hazy.hint handle)
 
 withFile :: FilePath -> IOMode -> (Handle -> IO r) -> IO r
 withFile = placeholder
 
 openFile :: FilePath -> IOMode -> IO Handle
-openFile = placeholder
+openFile path mode = Hazy.openFile (pack path) (fromEnum mode)
 
 data IOMode
   = ReadMode
@@ -150,8 +146,7 @@ data IOMode
   | AppendMode
   | ReadWriteMode
 
-hClose :: Handle -> IO ()
-hClose = placeholder
+deriving instance Enum IOMode
 
 readFile :: FilePath -> IO String
 readFile = placeholder
@@ -247,7 +242,7 @@ hGetChar :: Handle -> IO Char
 hGetChar = placeholder
 
 hGetLine :: Handle -> IO String
-hGetLine = placeholder
+hGetLine handle = unpack <$> Hazy.hGetLineUTF8 handle
 
 hLookAhead :: Handle -> IO Char
 hLookAhead = placeholder
@@ -262,13 +257,13 @@ hPutChar :: Handle -> Char -> IO ()
 hPutChar = placeholder
 
 hPutStr :: Handle -> String -> IO ()
-hPutStr = placeholder
+hPutStr handle string = Hazy.hPutStrUTF8 handle (pack string)
 
 hPutStrLn :: Handle -> String -> IO ()
-hPutStrLn = placeholder
+hPutStrLn handle string = hPutStr handle (string ++ "\n")
 
 hPrint :: (Show a) => Handle -> a -> IO ()
-hPrint = placeholder
+hPrint handle object = hPutStrLn handle (show object)
 
 -- The haskell's report definition has missing variables
 interact :: (String -> String) -> IO ()
@@ -281,7 +276,7 @@ putStr :: String -> IO ()
 putStr s = mapM_ putChar s
 
 putStrLn :: String -> IO ()
-putStrLn = Text.putStrLn . pack
+putStrLn = hPutStrLn stdout
 
 print :: (Show a) => a -> IO ()
 print x = putStrLn (show x)
