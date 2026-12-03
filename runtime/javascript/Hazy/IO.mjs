@@ -10,6 +10,12 @@ class Handle {
   }
 }
 
+class EOFError extends Error {
+  constructor() {
+    super("EOFError");
+  }
+}
+
 export const hint = (handle0) => {
   const handle = force(handle0);
   return '"' + handle.fd + "<" + handle.hint + '>"';
@@ -38,7 +44,7 @@ export const hGetLineUTF8 = (handle0) => () => {
   const buffers = [];
   while (true) {
     for (let i = 0; i < handle.buffer.length; i++) {
-      if (handle.buffer[i] == 10) {
+      if (handle.buffer[i] === 10) {
         buffers.push(handle.buffer.slice(0, i));
         handle.buffer = handle.buffer.slice(i + 1);
         const text = Buffer.concat(buffers).toString();
@@ -48,14 +54,19 @@ export const hGetLineUTF8 = (handle0) => () => {
     buffers.push(handle.buffer);
     handle.buffer = new Uint8Array(4096);
     const read = fs.readSync(handle.fd, handle.buffer);
+    if (read === 0) {
+      throw new EOFError();
+    }
     handle.buffer = handle.buffer.slice(0, read);
   }
 };
 
 export const hPutStrUTF8 = (handle0) => (text0) => () => {
   const handle = force(handle0);
-  const text = force(text0);
-  // todo, add logic to make sure all text is written
-  fs.writeSync(handle.fd, text);
+  let text = Buffer.from(force(text0));
+  while (text.length > 0) {
+    const written = fs.writeSync(handle.fd, text);
+    text = text.subarray(written);
+  }
   return { a: 0, b: { a: 0 } };
 };
