@@ -33,11 +33,11 @@ definition n =
     set = map go [minBound .. maxBound]
     go Constructor.Tuple =
       Constructor
-        { brand = Empty,
+        { position = Empty,
+          brand = Empty,
           entries = Strict.Vector.generate n $ \n ->
             Entry
-              { position = Empty,
-                entry = Type.Variable (Local.Local n),
+              { entry = Type.Variable (Local.Local n),
                 levity = Type.lazy
               },
           syntax = Standard,

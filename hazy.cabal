@@ -219,7 +219,6 @@ executable hazy
     Semantic.Check.Temporary.Definition3
     Semantic.Check.Temporary.Do
     Semantic.Check.Temporary.Entry
-    Semantic.Check.Temporary.EntryInfo
     Semantic.Check.Temporary.Expression
     Semantic.Check.Temporary.Function
     Semantic.Check.Temporary.Lambda
@@ -352,7 +351,6 @@ executable hazy
     Semantic.Tree.GADTConstructor
     Semantic.Tree.Group
     Semantic.Tree.Info.Constructor
-    Semantic.Tree.Info.Entry
     Semantic.Tree.Info.Method
     Semantic.Tree.Info.Selector
     Semantic.Tree.Info.Update

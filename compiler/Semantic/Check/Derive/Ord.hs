@@ -25,7 +25,6 @@ import Semantic.Shift (shift)
 import Semantic.Stage (Check)
 import Semantic.Tree.Combinators.Inferred (Inferred (Solved))
 import Semantic.Tree.Info.Constructor (ConstructorInfo (..))
-import Semantic.Tree.Info.Entry (EntryInfo (..))
 import Semantic.Tree.MethodConcrete (Auto, MethodConcrete (Generated))
 import qualified Semantic.Unify as Unify
 import Syntax.Position (Position)
@@ -51,21 +50,21 @@ compare context position typeIndex datax = do
                     constructorIndex
                   }
           pure $ case info of
-            ConstructorInfo {entries} ->
+            ConstructorInfo {levities} ->
               Statements.Bind
                 { constructor = shift $ shift $ shift index,
-                  entryCount = length entries,
+                  entryCount = length levities,
                   check = shift $ lambdaVariable,
                   thenx =
                     Statements.Bind
                       { constructor = shift $ shift $ shift $ shift index,
-                        entryCount = length entries,
+                        entryCount = length levities,
                         check = shift $ lambdaVariable,
                         thenx =
                           Statements.Done
                             { done =
                                 let compare index evidence
-                                      | EntryInfo {levity} <- entries Strict.Vector.! index,
+                                      | levity <- levities Strict.Vector.! index,
                                         levity <- shift $ shift levity =
                                           Expression.compare
                                             (shift $ shift $ shift $ shift evidence)
