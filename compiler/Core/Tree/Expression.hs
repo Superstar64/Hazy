@@ -223,9 +223,6 @@ bindingVariable levity = monoVariable (shift levity) $ Term.SimpleDeclaration
 lambdaVariable :: Expression (Scope.SimpleDeclaration ':+ scopes)
 lambdaVariable = bindingVariable Type.lazy
 
-patternVariable :: Type scope -> Expression (Scope.Pattern ':+ scope)
-patternVariable levity = monoVariable (shift levity) $ Term.Pattern Term.At
-
 patternVariableAt :: Type scope -> Int -> Expression (Scope.SimplePattern ':+ scope)
 patternVariableAt levity index = monoVariable (shift levity) $ Term.SimplePattern index
 
@@ -577,7 +574,7 @@ instance Monadic 'Semantic.Statements.Do where
     action
     patternx
     result =
-      let check = Statements.bind (shift patternx) lambdaVariable done
+      let check = Statements.bind (shift patternx) (TypeLambda.monoLazy lambdaVariable) done
             where
               done = Statements.Done {done = (Shift.map (Shift.Over Shift) result)}
           abort = Statements.Done {done = failx (shift evidence) (shift afterType)}
@@ -603,7 +600,7 @@ instance Monadic 'Semantic.Statements.Comprehension where
             where
               variable = Index.Evidence.Direct Type2.Monad Type2.List
               instanciation = Instanciation.monoLazy
-          check = Statements.bind (shift patternx) lambdaVariable done
+          check = Statements.bind (shift patternx) (TypeLambda.monoLazy lambdaVariable) done
             where
               done = Statements.Done {done = (Shift.map (Shift.Over Shift) result)}
           abort = Statements.Done {done = nil}

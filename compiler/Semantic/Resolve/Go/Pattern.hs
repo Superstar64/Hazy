@@ -100,7 +100,7 @@ resolve context = \case
   Syntax.Wildcard {startPosition} ->
     Wildcard
       { startPosition,
-        levity = Inferred,
+        typex = Inferred,
         names = Map.empty
       }
   Syntax.Irrefutable {patternx} -> lazy (resolve context patternx)
@@ -128,8 +128,9 @@ resolve context = \case
   patternx ->
     Match
       { startPosition = Syntax.startPosition patternx,
-        levity = Inferred,
+        typex = Inferred,
         names = Map.empty,
+        instanciation = Inferred,
         irrefutable = Prelude.False,
         match = case patternx of
           Syntax.Constructor {startPosition, constructor, patterns} ->

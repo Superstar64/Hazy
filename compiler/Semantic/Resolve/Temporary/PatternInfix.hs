@@ -54,8 +54,9 @@ fixWith = Infix.fixWith absurd operators
     operators pattern1 index pattern2 =
       Pattern.Match
         { startPosition = Pattern.startPosition pattern1,
+          typex = Inferred,
           names = Map.empty,
-          levity = Inferred,
+          instanciation = Inferred,
           irrefutable = Prelude.False,
           match =
             case index of

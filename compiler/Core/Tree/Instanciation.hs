@@ -2,14 +2,22 @@ module Core.Tree.Instanciation where
 
 import qualified Core.Evidence.Substitute as Evidence.Substitute
 import qualified Core.Substitute as Substitute
+import Core.Tree.Constraints (ConstraintsF (..))
 import Core.Tree.Evidence (EvidenceF)
+import qualified Core.Tree.Evidence as Evidence (EvidenceF (..))
+import Core.Tree.Forall (ForallOver (..))
 import Core.Tree.Type (TypeF)
 import qualified Core.Tree.Type as Type
 import qualified Core.Type.Substitute as Type.Substitute
 import qualified Data.Vector.Strict as Strict
 import qualified Data.Vector.Strict as Strict.Vector
 import Data.Void (Void)
+import qualified Semantic.Index.Evidence as Evidence (Index (..))
+import qualified Semantic.Index.Evidence0 as Evidence0
+import qualified Semantic.Index.Local as Local
+import Semantic.Scope (Environment (..), Local)
 import qualified Semantic.Scope as Scope
+import Semantic.Shift (shift)
 import qualified Semantic.Shift as Shift
 import qualified Semantic.Shift0 as Shift0
 import Prelude hiding (null)
@@ -91,3 +99,19 @@ monoStrict = Strict.Vector.empty ::<> Mono {levity = Type.strict}
 
 monoLazyWith :: [TypeF logicalType scope] -> InstanciationF logicalEvidence logicalType scope
 monoLazyWith parameters = Strict.Vector.fromList parameters ::<> Mono {levity = Type.lazy}
+
+expand :: ForallOver typef logicalType scopes -> InstanciationF logicalEvidence logicalType (Local ':+ scopes)
+expand ForallOver {parameters, constraints} = types ::<> strategy
+  where
+    types = Strict.Vector.fromList $ do
+      i <- [0 .. length parameters - 1]
+      [Type.Variable (Local.Local i)]
+    strategy = case constraints of
+      Constraints constraints -> Instanciation $ Strict.Vector.fromList $ do
+        i <- [0 .. length constraints - 1]
+        [ Evidence.Variable
+            { variable = Evidence.Index (Evidence0.Assumed i),
+              instanciation = monoStrict
+            }
+          ]
+      Value levity -> Mono {levity = shift levity}

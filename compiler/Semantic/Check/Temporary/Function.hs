@@ -1,6 +1,7 @@
 module Semantic.Check.Temporary.Function where
 
 import Control.Monad.ST (ST)
+import qualified Core.Tree.Forall as Forall
 import Core.Tree.Type ((-#>))
 import qualified Core.Tree.Type as Core
 import qualified Core.Tree.Type as Type
@@ -34,7 +35,7 @@ check context typex = \case
     argument <- Unify.fresh Core.typex
     result <- Unify.fresh Core.typex
     Unify.unify context functionPosition typex (argument -#> result)
-    pattern1 <- Pattern.check context Type.lazy argument patternx
+    pattern1 <- Pattern.check context (Forall.mono Type.lazy argument) patternx
     context <- pure $ Pattern.augment pattern1 context
     function1 <- check context (Type.Substitute.shift result) function
     pure Bound {functionPosition, patternx = pattern1, function = function1}

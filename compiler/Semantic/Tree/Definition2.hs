@@ -1,7 +1,6 @@
 module Semantic.Tree.Definition2 where
 
 import qualified Core.Tree.Instanciation as Simple
-import qualified Core.Tree.Type as Core
 import Data.Kind (Type)
 import Semantic.Connect (Connect (..))
 import Semantic.FreeVariables (FreeTermVariables (..))
@@ -90,9 +89,9 @@ instance Connect (Definition2 source mark) where
 data Choice stage scope = Choice
   { position :: !Position,
     index :: !(Term.Index scope),
-    instanciation :: !(Inferred.Inferred Simple.Instanciation stage scope),
-    levity :: !(Inferred.Inferred Core.Type stage scope),
+    indexInstanciation :: !(Inferred.Inferred Simple.Instanciation stage scope),
     bound :: !Term.Bound,
+    boundInstanciation :: !(Inferred.Inferred Simple.Instanciation stage scope),
     patternx :: Pattern Position stage scope
   }
   deriving (Show)
@@ -101,12 +100,12 @@ instance Shift0.Functor (Choice stage) where
   map = Shift.mapDefault
 
 instance Shift.Functor (Choice stage) where
-  map category Choice {position, index, instanciation, levity, bound, patternx} =
+  map category Choice {position, index, indexInstanciation, bound, boundInstanciation, patternx} =
     Choice
       { position,
         index = Shift.map category index,
-        instanciation = Shift.map category instanciation,
-        levity = Shift.map category levity,
+        indexInstanciation = Shift.map category indexInstanciation,
         bound,
+        boundInstanciation = Shift.map category boundInstanciation,
         patternx = Shift.map category patternx
       }

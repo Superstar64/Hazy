@@ -1,6 +1,7 @@
 module Semantic.Check.Temporary.Definition2 where
 
 import Control.Monad.ST (ST)
+import qualified Core.Tree.Forall as Forall
 import qualified Core.Tree.Type as Type
 import Semantic.Check.Binding.Term (TermBinding (TermBinding), Type (..))
 import Semantic.Check.Context (Context (..))
@@ -32,10 +33,10 @@ data Definition2 source mark s scope where
 
 data Choice s scope = Choice
   { index :: !(Term.Index scope),
-    instanciation :: !(Unify.Instanciation s scope),
-    levity :: !(Unify.Type s scope),
+    indexInstanciation :: !(Unify.Instanciation s scope),
     patternx :: !(Pattern s scope),
-    bound :: !Bound
+    bound :: !Bound,
+    boundInstanciation :: !(Unify.Instanciation s scope)
   }
 
 checkManual ::
@@ -52,14 +53,15 @@ checkManual context typex (Semantic.Scoped definition) = do
 checkManual context@Context {termEnvironment} typex declaration = case declaration of
   Semantic.Piece Semantic.Choice {position, index, patternx, bound} -> do
     let TermBinding binding = termEnvironment Term.! shift index
-    (full, instanciation) <-
+    (full, indexInstanciation) <-
       binding >>= \case
         Wobbly typex -> Unify.instanciate context position typex
         Rigid scheme -> instanciate context position scheme
-    patternx <- Pattern.check context Type.lazy full (shift patternx)
-    (levity, typex') <- pure $ patternx Pattern.! bound
+    patternx <- Pattern.check context (Forall.mono Type.lazy full) (shift patternx)
+    forallx <- pure $ patternx Pattern.! bound
+    (typex', boundInstanciation) <- Unify.instanciate context position forallx
     Unify.unify context position typex typex'
-    pure $ Piece Choice {index = shift index, instanciation, levity, patternx, bound}
+    pure $ Piece Choice {index = shift index, indexInstanciation, patternx, bound, boundInstanciation}
 
 checkAuto ::
   Context s scopes ->
@@ -75,14 +77,15 @@ checkAuto context typex (Semantic.Shared definition) = do
 checkAuto context@Context {termEnvironment} typex declaration = case declaration of
   Semantic.Piece Semantic.Choice {position, index, patternx, bound} -> do
     let TermBinding binding = termEnvironment Term.! index
-    (full, instanciation) <-
+    (full, indexInstanciation) <-
       binding >>= \case
         Wobbly typex -> Unify.instanciate context position typex
         Rigid scheme -> instanciate context position scheme
-    patternx <- Pattern.check context Type.lazy full patternx
-    (levity, typex') <- pure $ patternx Pattern.! bound
+    patternx <- Pattern.check context (Forall.mono Type.lazy full) patternx
+    forallx <- pure $ patternx Pattern.! bound
+    (typex', boundInstanciation) <- Unify.instanciate context position forallx
     Unify.unify context position typex typex'
-    pure $ Piece Choice {index, instanciation, levity, patternx, bound}
+    pure $ Piece Choice {index, indexInstanciation, patternx, bound, boundInstanciation}
 
 solve ::
   Position ->
@@ -92,19 +95,19 @@ solve position = \case
   Definition definition -> do
     definition <- Definition.solve definition
     pure $ Solved.Definition definition
-  Piece Choice {index, instanciation, levity, patternx, bound} -> do
-    instanciation <- Unify.solveEvidence position instanciation
+  Piece Choice {index, indexInstanciation, patternx, bound, boundInstanciation} -> do
+    indexInstanciation <- Unify.solveEvidence position indexInstanciation
+    boundInstanciation <- Unify.solveEvidence position boundInstanciation
     patternx <- Pattern.solve patternx
-    levity <- Unify.solve position levity
     pure $
       Solved.Piece
         Solved.Choice
           { position,
             index,
-            instanciation = Inferred.Solved instanciation,
-            levity = Inferred.Solved levity,
+            indexInstanciation = Inferred.Solved indexInstanciation,
             patternx,
-            bound
+            bound,
+            boundInstanciation = Inferred.Solved boundInstanciation
           }
   Shared shared -> do
     shared <- RightHandSide.solve shared

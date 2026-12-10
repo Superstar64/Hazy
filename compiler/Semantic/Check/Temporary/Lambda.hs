@@ -1,6 +1,7 @@
 module Semantic.Check.Temporary.Lambda where
 
 import Control.Monad.ST (ST)
+import qualified Core.Tree.Forall as Forall
 import Core.Tree.Type ((-#>))
 import qualified Core.Tree.Type as Core
 import qualified Core.Tree.Type as Type
@@ -36,7 +37,7 @@ check context typex = \case
     pure Plain {plain}
   Semantic.Bound {boundPosition, parameter, body} -> do
     parameterType <- Unify.fresh Core.typex
-    parameter <- Pattern.check context Type.lazy parameterType parameter
+    parameter <- Pattern.check context (Forall.mono Type.lazy parameterType) parameter
     resultType <- Unify.fresh Core.typex
     body <- check (Pattern.augment parameter context) (Type.Substitute.shift resultType) body
     Unify.unify context boundPosition typex (parameterType -#> resultType)

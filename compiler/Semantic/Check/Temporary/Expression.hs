@@ -296,7 +296,7 @@ check context typex Semantic.Do {startPosition, dox} = do
   pure Do {startPosition, dox}
 check context typex Semantic.Lambda {startPosition, parameter, body} = do
   parameterType <- Unify.fresh Core.typex
-  parameter <- Pattern.check context Type.lazy parameterType parameter
+  parameter <- Pattern.check context (Forall.mono Type.lazy parameterType) parameter
   resultType <- Unify.fresh Core.typex
   body <- Lambda.check (Pattern.augment parameter context) (Type.Substitute.shift resultType) body
   Unify.unify context startPosition typex (parameterType -#> resultType)

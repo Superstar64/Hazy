@@ -1,6 +1,7 @@
 module Semantic.Check.Temporary.Statements where
 
 import Control.Monad.ST (ST)
+import qualified Core.Tree.Forall as Forall
 import qualified Core.Tree.Type as Core
 import qualified Core.Tree.Type as Type
 import qualified Core.Type.Substitute as Type.Substitute
@@ -59,7 +60,7 @@ check context typex = \case
     pure Run {startPosition, effect, after}
   Semantic.Bind {startPosition, patternx, effect, thenx, fail} -> do
     binder <- Unify.fresh Core.typex
-    patternx <- Pattern.check context Type.lazy binder patternx
+    patternx <- Pattern.check context (Forall.mono Type.lazy binder) patternx
     effect <- Expression.check context binder effect
     thenx <- check (Pattern.augment patternx context) (Type.Substitute.shift typex) thenx
     pure Bind {startPosition, patternx, effect, thenx, fail}

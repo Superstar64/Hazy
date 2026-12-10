@@ -1,7 +1,8 @@
 module Semantic.Check.Temporary.Alternative where
 
 import Control.Monad.ST (ST)
-import qualified Core.Tree.Type as Core.Type
+import qualified Core.Tree.Forall as Forall
+import qualified Core.Tree.Type as Type
 import qualified Core.Type.Substitute as Type.Substitute
 import Semantic.Check.Context (Context)
 import Semantic.Check.Temporary.Pattern (Pattern)
@@ -29,7 +30,7 @@ check ::
   Semantic.Alternative Group Resolve scope ->
   ST s (Alternative s scope)
 check context typex binder Semantic.Alternative {parameter, rightHandSide} = do
-  parameter <- Pattern.check context Core.Type.lazy binder parameter
+  parameter <- Pattern.check context (Forall.mono Type.lazy binder) parameter
   rightHandSide <-
     RightHandSide.check
       (Pattern.augment parameter context)

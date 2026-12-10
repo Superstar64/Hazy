@@ -57,6 +57,7 @@ executable hazy
     Core.Tree.Evidence
     Core.Tree.EvidenceSet
     Core.Tree.Expression
+    Core.Tree.Expression1
     Core.Tree.Forall
     Core.Tree.Instance
     Core.Tree.Instanciation

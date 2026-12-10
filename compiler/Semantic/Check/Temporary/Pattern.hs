@@ -5,7 +5,7 @@ import Control.Monad.ST (ST)
 import qualified Core.Builtin as Builtin
 import Core.Tree.Data (TypesInfo (TypesInfo))
 import qualified Core.Tree.Data as Data
-import qualified Core.Tree.Forall as Core (mono)
+import qualified Core.Tree.Forall as Forall
 import Core.Tree.Type ((#))
 import qualified Core.Tree.Type as Core (char, constructor, list, typex)
 import qualified Core.Tree.Type as Type (lazy)
@@ -23,7 +23,6 @@ import qualified Semantic.Check.Binding.Type as TypeBinding
 import Semantic.Check.Context (Context (..))
 import qualified Semantic.Check.Instanciate.Constructor as ConstructorInstance
 import qualified Semantic.Check.Instanciate.Data as DataInstance
-import Semantic.Check.Mask (Erasure (Known))
 import Semantic.Check.Temporary.ConstructorInfo (ConstructorInfo)
 import qualified Semantic.Check.Temporary.ConstructorInfo as ConstructorInfo
 import qualified Semantic.Index.Constructor as Constructor
@@ -51,14 +50,13 @@ data Pattern s scope
   = Wildcard
       { startPosition :: !Position,
         names :: !(Map Variable Position),
-        levity :: !(Unify.Type s scope),
-        typex :: !(Unify.Type s scope)
+        typex :: !(Unify.Forall s scope)
       }
   | Match
       { startPosition :: !Position,
+        typex :: !(Unify.Forall s scope),
         names :: !(Map Variable Position),
-        levity :: !(Unify.Type s scope),
-        typex :: !(Unify.Type s scope),
+        instanciation :: !(Unify.Instanciation s scope),
         irrefutable :: !Prelude.Bool,
         match :: !(Bindings s scope)
       }
@@ -101,8 +99,8 @@ data Field s scope = Field
     field :: !(Pattern s scope)
   }
 
-(!) :: Pattern s scope -> Bound -> (Unify.Type s scope, Unify.Type s scope)
-patternx ! Bound.At = (levity patternx, typex patternx)
+(!) :: Pattern s scope -> Bound -> Unify.Forall s scope
+patternx ! Bound.At = typex patternx
 patternx ! Bound.Select index bound = case patternx of
   Wildcard {} -> error "bad index"
   Match {match} -> case match of
@@ -127,10 +125,10 @@ augment patternx Context {termEnvironment, localEnvironment, typeEnvironment} =
 augmentPattern :: Prelude.Bool -> Pattern s scopes -> Term.Bound (TermBinding s) (scope ':+ scopes)
 augmentPattern lazy patternx = Term.Bound {at, select}
   where
-    visible
-      | lazy = Type.lazy
-      | otherwise = levity patternx
-    at = TermBinding $ pure $ Wobbly $ Type.Substitute.shift $ Core.mono visible $ typex patternx
+    typex'
+      | lazy = Forall.reinstanciate (typex patternx)
+      | otherwise = (typex patternx)
+    at = TermBinding $ pure $ Wobbly $ Type.Substitute.shift typex'
     select = case patternx of
       Wildcard {} -> Strict.Vector.empty
       Match {match, irrefutable}
@@ -147,14 +145,13 @@ augmentPattern lazy patternx = Term.Bound {at, select}
 
 check ::
   Context s scope ->
-  Unify.Type s scope ->
-  Unify.Type s scope ->
+  Unify.Forall s scope ->
   Semantic.Pattern Position Resolve scope ->
   ST s (Pattern s scope)
-check context@Context {typeEnvironment} levity typex = \case
-  Semantic.Wildcard {startPosition, names} -> pure Wildcard {startPosition, typex, levity, names}
+check context@Context {typeEnvironment} typex = \case
+  Semantic.Wildcard {startPosition, names} -> pure Wildcard {startPosition, typex, names}
   Semantic.Match {startPosition, names, irrefutable, match} -> do
-    Unify.mark context startPosition Known levity
+    (typex', instanciation) <- Unify.instanciate context startPosition typex
     match <- case match of
       Semantic.Constructor
         { constructorPosition,
@@ -175,9 +172,10 @@ check context@Context {typeEnvironment} levity typex = \case
                 entries = ConstructorInstance.types instancex
                 levities = ConstructorInstance.levities instancex
                 constructorInfo = ConstructorInstance.info instancex
-            Unify.unify context constructorPosition typex base
+                check' levity entry = check context (Forall.mono levity entry)
+            Unify.unify context constructorPosition typex' base
             when (length entries /= length patterns) $ mismatchedConstructorArguments constructorPosition
-            patterns <- sequence $ Strict.Vector.zipWith3 (check context) levities entries patterns
+            patterns <- sequence $ Strict.Vector.zipWith3 check' levities entries patterns
             pure $
               Constructor
                 { constructorPosition,
@@ -204,18 +202,10 @@ check context@Context {typeEnvironment} levity typex = \case
               levities = ConstructorInstance.levities instancex
               constructorInfo = ConstructorInstance.info instancex
               checkPattern Semantic.Field {index, field} = do
-                field <-
-                  check
-                    context
-                    (levities Strict.Vector.! index)
-                    (entries Strict.Vector.! index)
-                    field
-                pure
-                  Field
-                    { index,
-                      field
-                    }
-          Unify.unify context constructorPosition typex base
+                let forallx = Forall.mono (levities Strict.Vector.! index) (entries Strict.Vector.! index)
+                field <- check context forallx field
+                pure Field {index, field}
+          Unify.unify context constructorPosition typex' base
           fields <- traverse checkPattern fields
           pure $
             Record
@@ -226,32 +216,33 @@ check context@Context {typeEnvironment} levity typex = \case
               }
       Semantic.List {items} -> do
         element <- Unify.fresh Core.typex
-        items <- traverse (check context Type.lazy element) items
-        Unify.unify context startPosition typex (Core.list element)
+        items <- traverse (check context (Forall.mono Type.lazy element)) items
+        Unify.unify context startPosition typex' (Core.list element)
         pure $ List {items}
       Semantic.Character {character} -> do
-        Unify.unify context startPosition typex Core.char
+        Unify.unify context startPosition typex' Core.char
         pure $ Character {character}
       Semantic.String {string} -> do
-        Unify.unify context startPosition typex (Core.list Core.char)
+        Unify.unify context startPosition typex' (Core.list Core.char)
         pure $ String {string}
       Semantic.Integer {integer} -> do
-        evidence <- Unify.constrain context startPosition Type2.Num typex
-        equal <- Unify.constrain context startPosition Type2.Eq typex
+        evidence <- Unify.constrain context startPosition Type2.Num typex'
+        equal <- Unify.constrain context startPosition Type2.Eq typex'
         pure Integer {integer, evidence, equal}
       Semantic.Float {float} -> do
-        evidence <- Unify.constrain context startPosition Type2.Fractional typex
-        equal <- Unify.constrain context startPosition Type2.Eq typex
+        evidence <- Unify.constrain context startPosition Type2.Fractional typex'
+        equal <- Unify.constrain context startPosition Type2.Eq typex'
         pure Float {float, evidence, equal}
-    pure Match {startPosition, names, levity, typex, irrefutable, match}
+    pure Match {startPosition, typex, names, instanciation, irrefutable, match}
 
 solve :: Pattern s scope -> Unify.Solve s (Solved.Pattern Position Check scope)
 solve = \case
-  Wildcard {startPosition, levity, names} -> do
-    levity <- Unify.solve startPosition levity
-    pure Solved.Wildcard {startPosition, levity = Solved levity, names}
-  Match {startPosition, levity, names, irrefutable, match} -> do
-    levity <- Unify.solve startPosition levity
+  Wildcard {startPosition, typex, names} -> do
+    typex <- Unify.solve startPosition typex
+    pure Solved.Wildcard {startPosition, typex = Solved typex, names}
+  Match {startPosition, typex, names, instanciation, irrefutable, match} -> do
+    typex <- Unify.solve startPosition typex
+    instanciation <- Unify.solveEvidence startPosition instanciation
     match <- case match of
       Constructor
         { constructorPosition,
@@ -316,8 +307,9 @@ solve = \case
     pure
       Solved.Match
         { startPosition,
-          levity = Solved levity,
+          typex = Solved typex,
           names,
+          instanciation = Solved instanciation,
           irrefutable,
           match
         }

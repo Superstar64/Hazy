@@ -1,7 +1,7 @@
 module Core.Tree.Forall where
 
 import qualified Core.Substitute as Substitute
-import Core.Tree.Constraints (ConstraintsF (Value))
+import Core.Tree.Constraints (ConstraintsF (..))
 import qualified Core.Tree.Constraints as Constraints
 import Core.Tree.Type (TypeF)
 import qualified Core.Tree.Type as Type
@@ -87,6 +87,17 @@ mono levity result =
       constraints = Value {levity},
       result = shift result
     }
+
+reinstanciate :: ForallOver typef logical scope -> ForallOver typef logical scope
+reinstanciate = \case
+  ForallOver {parameters, constraints, result} ->
+    ForallOver
+      { parameters,
+        constraints = case constraints of
+          Constraints constraints -> Constraints constraints
+          Value {} -> Value {levity = Type.lazy},
+        result
+      }
 
 simplify :: Solved.Scheme position Check scope -> Forall scope
 simplify Solved.Scheme {parameters, constraints, result}

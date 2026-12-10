@@ -1,6 +1,7 @@
 module Semantic.Check.Temporary.Comprehension where
 
 import Control.Monad.ST (ST)
+import qualified Core.Tree.Forall as Forall
 import Core.Tree.Type ((#))
 import qualified Core.Tree.Type as Core
 import qualified Core.Tree.Type as Type
@@ -77,7 +78,7 @@ check context typex = \case
     output <- Unify.fresh Core.typex
     let neverFail = Semantic.Pattern.neverFails patternx
     Unify.unify context startPosition (monad # output) typex
-    patternx <- Pattern.check context Type.lazy input patternx
+    patternx <- Pattern.check context (Forall.mono Type.lazy input) patternx
     effect <- Expression.check context (monad # input) effect
     thenx <- check (Pattern.augment patternx context) (Type.Substitute.shift $ monad # output) thenx
     let fail = not neverFail
