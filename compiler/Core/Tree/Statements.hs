@@ -296,56 +296,62 @@ bind Pattern.Match {typex, match, instanciation} check thenx =
               names = Map.empty
             } ->
           bind patternx check thenx
-    Pattern.Character {character} ->
-      bind
-        Pattern.Wildcard
-          { startPosition = (),
-            typex,
-            names = Map.empty
-          }
-        check
-        $ letBind true equal (shift thenx)
-      where
-        equal
-          | Solved instanciation <- instanciation =
-              TypeLambda.monoStrict $
-                Expression.eqChar
-                  (Expression1.patternVariable instanciation)
-                  (Expression.character_ character)
-    Pattern.Integer {integer, evidence = Solved evidence, equal = Solved equal} ->
-      bind
-        Pattern.Wildcard
-          { startPosition = (),
-            typex,
-            names = Map.empty
-          }
-        check
-        $ letBind true equal' (shift thenx)
-      where
-        equal'
-          | Solved instanciation <- instanciation =
-              TypeLambda.monoStrict $
-                Expression.eq
-                  (shift equal)
-                  (Expression1.patternVariable instanciation)
-                  (Expression.integer_ integer $ shift evidence)
-    Pattern.Float {float, evidence = Solved evidence, equal = Solved equal} ->
-      bind
-        Pattern.Wildcard
-          { startPosition = (),
-            typex,
-            names = Map.empty
-          }
-        check
-        $ letBind true equal' (shift thenx)
-      where
-        equal'
-          | Solved instanciation <- instanciation =
-              TypeLambda.monoStrict $
-                Expression.eq
-                  (shift equal)
-                  (Expression1.patternVariable instanciation)
-                  (Expression.float_ float $ shift evidence)
+    Pattern.Character {character}
+      | Solved instanciation <- instanciation ->
+          bind
+            Pattern.Wildcard
+              { startPosition = (),
+                typex,
+                names = Map.empty
+              }
+            check
+            Bind
+              { constructor = Constructor.true,
+                entryCount = 0,
+                check =
+                  Expression.eqChar
+                    (Expression1.patternVariable instanciation)
+                    (Expression.character_ character),
+                thenx = shift thenx
+              }
+    Pattern.Integer {integer, evidence = Solved evidence, equal = Solved equal}
+      | Solved instanciation <- instanciation ->
+          bind
+            Pattern.Wildcard
+              { startPosition = (),
+                typex,
+                names = Map.empty
+              }
+            check
+            Bind
+              { constructor = Constructor.true,
+                entryCount = 0,
+                check =
+                  Expression.eq
+                    (shift equal)
+                    (Expression1.patternVariable $ instanciation)
+                    (Expression.integer_ integer $ shift evidence),
+                thenx = shift thenx
+              }
+    Pattern.Float {float, evidence = Solved evidence, equal = Solved equal}
+      | Solved instanciation <- instanciation ->
+          bind
+            Pattern.Wildcard
+              { startPosition = (),
+                typex,
+                names = Map.empty
+              }
+            check
+            Bind
+              { constructor = Constructor.true,
+                entryCount = 0,
+                check =
+                  Expression.eq
+                    (shift equal)
+                    (Expression1.patternVariable instanciation)
+                    (Expression.float_ float $ shift evidence),
+                thenx = shift thenx
+              }
 
 replace ::
   [Bounded scope] ->
