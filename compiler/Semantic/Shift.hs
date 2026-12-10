@@ -51,6 +51,7 @@ data Category scope scope' where
     (Int -> Type.Index scope) ->
     Category (Scope.GroupType ':+ scope) scope
   -- Core shifts
+  Rename :: !(Term.Index scope) -> Category (Scope.SimpleDeclaration ':+ scope) scope
   ReplaceWildcard ::
     Category
       (Scope.Pattern ':+ scope)
@@ -96,6 +97,8 @@ lift = \case
   Shift0.Shift -> Shift
   after Shift0.:. before -> lift after :. lift before
 
+generalRename = Unshift $ error "bad unshift"
+
 generalReplaceWildcard = Unshift (error "bad unshift") :. Over Shift
 
 generalSimplifyPattern = Shift
@@ -136,6 +139,9 @@ instance Functor Term.Index where
   map (UngroupTerm term) (Term.Group index) = term index
   map UngroupTerm {} (Term.Shift index) = index
   map UngroupType {} (Term.Shift index) = index
+  map (Rename new) index = case index of
+    Term.SimpleDeclaration -> new
+    Term.Shift index -> index
   map ReplaceWildcard index = case index of
     Term.Pattern Term.At -> Term.SimpleDeclaration
     Term.Pattern _ -> error "bad wildcard bind"
@@ -202,6 +208,7 @@ shiftTypeIndex = map
     map category index = map general index
       where
         general = case category of
+          Rename {} -> generalRename
           ReplaceWildcard {} -> generalReplaceWildcard
           SimplifyPattern {} -> generalSimplifyPattern
           RenamePattern {} -> generalRenamePattern
@@ -235,6 +242,7 @@ instance Functor Evidence0.Index where
   map category index = map general index
     where
       general = case category of
+        Rename {} -> generalRename
         ReplaceWildcard {} -> generalReplaceWildcard
         SimplifyPattern {} -> generalSimplifyPattern
         RenamePattern {} -> generalRenamePattern
@@ -260,6 +268,7 @@ instance Functor Local.Index where
   map category index = map general index
     where
       general = case category of
+        Rename {} -> generalRename
         ReplaceWildcard {} -> generalReplaceWildcard
         SimplifyPattern {} -> generalSimplifyPattern
         RenamePattern {} -> generalRenamePattern

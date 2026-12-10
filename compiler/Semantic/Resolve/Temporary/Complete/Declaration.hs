@@ -110,9 +110,8 @@ merge entries@(entry :| _) =
                                       Real.Choice
                                         { position,
                                           index,
-                                          indexInstanciation = Inferred,
                                           bound,
-                                          boundInstanciation = Inferred,
+                                          instanciation = Inferred,
                                           patternx
                                         }
                                 )
@@ -131,9 +130,8 @@ merge entries@(entry :| _) =
                                       Real.Choice
                                         { position,
                                           index,
-                                          indexInstanciation = Inferred,
                                           bound,
-                                          boundInstanciation = Inferred,
+                                          instanciation = Inferred,
                                           patternx
                                         }
                                 )

@@ -76,21 +76,20 @@ simplify = \case
       Semantic.Piece
         Semantic.Choice
           { index,
-            indexInstanciation = Solved indexInstanciation,
             patternx,
             bound,
-            boundInstanciation = Solved boundInstanciation
+            instanciation = Solved instanciation
           } ->
           Expression.Join
             { statements =
                 Statements.bind
                   (Pattern.anonymize patternx)
-                  (TypeLambda.monoLazy Expression.Variable {variable = index, instanciation = indexInstanciation})
+                  index
                   Statements.Done
                     { done =
                         Expression.Variable
                           { variable = Semantic.Term.Pattern bound,
-                            instanciation = shift boundInstanciation
+                            instanciation = shift instanciation
                           }
                     }
             }
