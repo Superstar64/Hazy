@@ -219,7 +219,7 @@ construct = Point { x = 1, y = 2 }
 This extension applies per constructor, so even modules that have this extension
 disabled are still affected.
 
-Additionaly, the `CONSTRUCTORFIELDS` pragma can enable this per constructor.
+Additionally, the `CONSTRUCTORFIELDS` pragma can enable this per constructor.
 
 ```haskell
 data Multiple = Single Int | Many { x, y :: Int }
@@ -247,7 +247,7 @@ so it would be accepted.
 This extension applies per constructor, so even modules that have this extension
 disabled are still affected.
 
-Additionaly, the `UNORDEREDRECORDS` pragma can enable this per constructor.
+Additionally, the `UNORDEREDRECORDS` pragma can enable this per constructor.
 
 For example:
 ```haskell
@@ -318,7 +318,7 @@ addFail maybe1 maybe2
 * Pragma: `ExtendedFunctionBindings`
 * Toggleable: False
 
-Function bindings are not requried to be contiguous and they may have different
+Function bindings are not required to be contiguous and they may have different
 number of clauses.
 
 For example, this is legal:
